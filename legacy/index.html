@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Convocab — learn Mandarin from the media you already love." />
+    <title>Convocab — Mandarin in context</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Convocab home"><span class="brand-mark">文</span><span>convocab</span></a>
+        <div class="workspace-label">YOUR WORKSPACE</div>
+        <nav class="nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="learn"><span>◉</span> Learn</button>
+          <button class="nav-item" data-view="review"><span>▤</span> Review list <b id="saved-count">3</b></button>
+          <button class="nav-item" data-view="flashcards"><span>▣</span> Flashcards</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="streak"><span class="flame">✦</span><div><strong>4 day streak</strong><small>Keep it going today</small></div></div>
+          <button class="user-chip"><span class="avatar">Y</span><span>Yoshi</span><span class="chevron">⌄</span></button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar"><div class="mobile-brand"><span class="brand-mark">文</span> convocab</div><div class="language-pill"><span class="status-dot"></span> Mandarin <span class="chevron">⌄</span></div><button class="icon-button" aria-label="Settings">⚙</button></header>
+
+        <section id="learn-view" class="view active-view">
+          <div class="page-intro"><div><p class="eyebrow">IMMERSION STUDIO</p><h1>Learn Mandarin in context.</h1><p class="subheading">Turn any conversation or video into a lesson you can actually remember.</p></div><button class="text-button" id="import-button">⇧ Import word bank</button></div>
+          <div class="source-grid">
+            <article class="source-card featured"><div class="card-icon youtube">▶</div><div><h2>Learn from YouTube</h2><p>Paste a link and follow along with a synced transcript.</p></div><div class="input-row"><input id="youtube-input" type="url" placeholder="Paste a YouTube link" aria-label="YouTube link" /><button class="primary-button" id="youtube-button">Start lesson <span>→</span></button></div><small id="youtube-status" class="form-status"></small></article>
+            <article class="source-card upload-card"><div class="card-icon upload">↑</div><div><h2>Use your own audio</h2><p>Upload a recording up to 30 minutes.</p></div><label class="upload-zone"><input id="audio-input" type="file" accept="audio/*" /><span>Drop audio here or <u>browse files</u></span><small>MP3, WAV, M4A · 30 min max</small></label><small id="audio-status" class="form-status"></small></article>
+          </div>
+          <div class="recent-heading"><h2>Recent lessons</h2><button class="text-button">View all →</button></div>
+          <div class="recent-list"><button class="recent-item"><span class="recent-thumbnail tea">茶</span><span class="recent-details"><strong>Ordering tea in Taipei</strong><small>Mandarin · 12 min · 8 saved words</small></span><span class="recent-arrow">→</span></button><button class="recent-item"><span class="recent-thumbnail city">台</span><span class="recent-details"><strong>A walk through night market</strong><small>Mandarin · 24 min · 14 saved words</small></span><span class="recent-arrow">→</span></button></div>
+          <div class="tip"><span>✦</span><p><strong>Tip for your first lesson</strong><br />Start with a short clip. You can slow down playback and save phrases as you go.</p></div>
+        </section>
+
+        <section id="review-view" class="view"><div class="page-intro"><div><p class="eyebrow">YOUR WORD BANK</p><h1>Review saved phrases.</h1><p class="subheading">A little practice today goes a long way.</p></div><button class="primary-button" data-view="flashcards">Start flashcards <span>→</span></button></div><div class="review-toolbar"><span><strong id="review-total">3 phrases</strong> · Mandarin</span><div><button class="secondary-button" id="export-button">⇩ Export .txt</button><button class="secondary-button" id="clear-button">Clear all</button></div></div><div id="review-list" class="phrase-list"></div></section>
+
+        <section id="flashcards-view" class="view"><div class="page-intro compact"><div><p class="eyebrow">PRACTICE MODE</p><h1>Flashcards.</h1><p class="subheading">Recall first, reveal when you need a little help.</p></div><button class="secondary-button" id="flashcard-settings">⚙ Settings</button></div><div class="flashcard-wrap"><div class="flashcard-meta"><span id="card-progress">1 / 3</span><span>Saved phrases</span></div><button class="flashcard" id="flashcard"><div class="card-face front"><small>PINYIN</small><div class="pinyin">nǐ hǎo</div><div class="hanzi">你好</div><span class="tap-hint">Click to reveal translation</span></div><div class="card-face back"><small>ENGLISH</small><div class="translation">Hello</div><div class="hanzi">你好</div><span class="tap-hint">Click to flip back</span></div></button><div class="flashcard-actions"><button class="round-action wrong" id="wrong-button">× <span>Again</span></button><button class="round-action right" id="right-button">✓ <span>Got it</span></button></div></div></section>
+      </main>
+    </div>
+
+    <div class="phrase-popover" id="phrase-popover" role="dialog" aria-labelledby="popover-title"><button class="close-button" id="close-popover" aria-label="Close">×</button><small>PHRASE</small><div class="popover-word" id="popover-title">你好</div><div class="popover-pinyin">nǐ hǎo</div><p>Hello · hi</p><div class="popover-actions"><button class="audio-button" id="speak-button">◖ Listen</button><button class="primary-button" id="save-button">＋ Save phrase</button></div></div>
+    <div class="toast" id="toast" role="status"></div>
+    <input id="import-input" type="file" accept=".txt" hidden />
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

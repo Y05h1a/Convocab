@@ -1,0 +1,46 @@
+{
+  "name": "convocab",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "format": "prettier --write src tests next.config.ts vitest.config.ts playwright.config.ts"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.9.13",
+    "@radix-ui/react-dialog": "1.2.0",
+    "@vercel/blob": "2.8.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.54.0",
+    "mongodb": "7.7.0",
+    "music-metadata": "12.1.0",
+    "next": "16.4.0",
+    "opencc-js": "1.4.2",
+    "pinyin-pro": "3.29.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "0.0.1",
+    "tailwind-merge": "3.7.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.9.9",
+    "tailwindcss": "4.3.3",
+    "typescript": "7.0.2",
+    "vitest": "5.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
