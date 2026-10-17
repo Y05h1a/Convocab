@@ -1,0 +1,775 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  LoaderCircle,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+} from "lucide-react";
+import { api } from "@/lib/api-client";
+import {
+  clozeLine,
+  defaultLessonOptions,
+  type LessonOptions,
+  type CustomLesson,
+  type CustomLessonPage,
+  type CustomLessonSummary,
+} from "@/lib/custom-lesson";
+import type { Library } from "@/lib/types";
+import { Button } from "./ui/button";
+import { Dialog } from "./ui/dialog";
+import { VocabularyUsageTags } from "./vocabulary-usage";
+import { usageText } from "@/lib/vocabulary-labels";
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error
+    ? error.message
+    : "The lesson could not be loaded. Please try again.";
+export function CustomLessons({
+  cloud,
+  canGenerate,
+  library,
+}: {
+  cloud: boolean;
+  canGenerate: boolean;
+  library: Library;
+}) {
+  const [items, setItems] = useState<CustomLessonSummary[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState("");
+  const [error, setError] = useState("");
+  const [current, setCurrent] = useState<CustomLesson | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [pickerStep, setPickerStep] = useState<"words" | "settings">("words");
+  const [options, setOptions] = useState<LessonOptions>({
+    ...defaultLessonOptions,
+  });
+  const [selected, setSelected] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [bank, setBank] = useState("all");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(
+    async (before?: string) => {
+      if (!cloud) return;
+      setLoading(true);
+      setListError("");
+      try {
+        const page = await api<CustomLessonPage>(
+          `custom-lessons${before ? `?before=${encodeURIComponent(before)}` : ""}`,
+        );
+        setItems((old) =>
+          before
+            ? [
+                ...old,
+                ...page.items.filter(
+                  (item) => !old.some((existing) => existing.id === item.id),
+                ),
+              ]
+            : page.items,
+        );
+        setCursor(page.nextCursor);
+      } catch (error) {
+        setListError(errorMessage(error));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [cloud],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const refreshCurrent = useCallback(async (id: string) => {
+    const lesson = await api<CustomLesson>(`custom-lessons/${id}`);
+    setCurrent(lesson);
+    setItems((old) =>
+      old.map((item) => (item.id === lesson.id ? lesson : item)),
+    );
+    return lesson;
+  }, []);
+  useEffect(() => {
+    if (current?.status !== "generating") return;
+    let stopped = false;
+    const timer = setTimeout(async () => {
+      try {
+        const lesson = await api<CustomLesson>(`custom-lessons/${current.id}`);
+        if (!stopped) {
+          setCurrent(lesson);
+          setItems((old) =>
+            old.map((item) => (item.id === lesson.id ? lesson : item)),
+          );
+        }
+      } catch (error) {
+        if (!stopped) setError(errorMessage(error));
+      }
+    }, 3000);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [current]);
+  async function open(id: string) {
+    setError("");
+    setOpening(id);
+    try {
+      await refreshCurrent(id);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setOpening(null);
+    }
+  }
+  async function generate(wordIds = selected, lessonOptions = options) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const lesson = await api<CustomLesson>("custom-lessons", {
+        wordIds,
+        options: lessonOptions,
+      });
+      setCurrent(lesson);
+      setPicker(false);
+      setSelected([]);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+      void load();
+    }
+  }
+  const candidates = library.words.filter(
+    (word) =>
+      (bank === "all" || word.bankId === bank) &&
+      `${word.text} ${word.pinyin} ${word.meaning} ${usageText(word)}`
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const openPicker = () => {
+    setError("");
+    setPickerStep("words");
+    setPicker(true);
+  };
+  return (
+    <section className="custom-lessons-view">
+      <div className="page-heading">
+        <div>
+          <h1>Lessons</h1>
+          <p className="subheading">
+            Read and practise with sentences based on your saved vocabulary.
+          </p>
+        </div>
+        <Button onClick={openPicker} disabled={!cloud || !canGenerate || busy}>
+          <Plus size={17} />
+          Create a lesson
+        </Button>
+      </div>
+      {!cloud ? (
+        <div className="empty-state">
+          <BookOpen size={32} />
+          <h2>Create a lesson</h2>
+          <p>
+            Sign in to your cloud workspace and save at least five different
+            words or phrases. Then create a personal lesson to keep and revisit.
+          </p>
+        </div>
+      ) : (
+        <>
+          {!canGenerate && (
+            <p className="custom-notice">
+              New lessons need Gemini to be configured. Your saved lessons
+              remain available below.
+            </p>
+          )}
+          {error && !picker && (
+            <p className="inline-error" role="alert">
+              {error}
+            </p>
+          )}
+          {current ? (
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setCurrent(null);
+                  setError("");
+                }}
+              >
+                <ArrowLeft size={16} />
+                All lessons
+              </Button>
+              {current.status === "ready" && current.content ? (
+                <LessonReader key={current.id} lesson={current} />
+              ) : (
+                <div className="custom-status-card">
+                  {current.status === "generating" ? (
+                    <>
+                      <LoaderCircle size={26} className="spin" />
+                      <h2>Building your lesson…</h2>
+                      <p>
+                        You can leave this tab and return later. Checking its
+                        status does not generate it again.
+                      </p>
+                      <Button
+                        variant="outline"
+                        onClick={() => void open(current.id)}
+                      >
+                        Check status
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <h2>This lesson needs another attempt</h2>
+                      <p>{current.error}</p>
+                      <p className="small muted">
+                        Retrying may use more Gemini quota. No retries happen
+                        automatically.
+                      </p>
+                      <Button
+                        disabled={busy || !canGenerate}
+                        onClick={() =>
+                          void generate(
+                            current.wordIds,
+                            current.options || defaultLessonOptions,
+                          )
+                        }
+                      >
+                        {busy ? "Generating…" : "Retry generation"}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="custom-library-heading">
+                <div>
+                  <h2>Saved lessons</h2>
+                  <p className="small muted">
+                    Open and practise as often as you like. No new Gemini
+                    requests.
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  disabled={loading}
+                  onClick={() => void load()}
+                >
+                  <RefreshCw size={15} />
+                  Refresh
+                </Button>
+              </div>
+              {loading && !items.length && (
+                <p role="status">Loading your lessons…</p>
+              )}
+              {listError && (
+                <p className="inline-error" role="alert">
+                  {listError}
+                </p>
+              )}
+              {!loading && !listError && !items.length && (
+                <div className="empty-state">
+                  <Sparkles size={32} />
+                  <h2>No saved lessons yet</h2>
+                  <p>
+                    Choose 5–10 saved entries. Get a short scene, pronunciation,
+                    translations, and fill-in-the-blank practice.
+                  </p>
+                  <Button disabled={!canGenerate} onClick={openPicker}>
+                    Choose vocabulary
+                  </Button>
+                </div>
+              )}
+              <div className="custom-lesson-list">
+                {items.map((item) => (
+                  <button
+                    className="custom-lesson-card"
+                    key={item.id}
+                    disabled={!!opening}
+                    onClick={() => void open(item.id)}
+                  >
+                    <span className="custom-card-icon">
+                      <BookOpen size={22} />
+                    </span>
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {item.wordIds.length} entries ·{" "}
+                        {new Date(item.createdAt).toLocaleDateString()} ·{" "}
+                        {item.status === "ready"
+                          ? "Ready to practise"
+                          : item.status === "generating"
+                            ? "Generating"
+                            : "Needs another attempt"}
+                      </small>
+                      {item.options && (
+                        <small>
+                          {item.options.situation ||
+                            "A setting inspired by your words"}{" "}
+                          · {item.options.difficulty} ·{" "}
+                          {item.options.speechStyle === "match-vocabulary"
+                            ? "Vocabulary’s natural style"
+                            : item.options.speechStyle}
+                        </small>
+                      )}
+                    </span>
+                    {opening === item.id ? (
+                      <LoaderCircle size={18} className="spin" />
+                    ) : (
+                      <ArrowRight size={18} />
+                    )}
+                  </button>
+                ))}
+              </div>
+              {cursor && (
+                <Button
+                  variant="outline"
+                  disabled={loading}
+                  onClick={() => void load(cursor)}
+                >
+                  Load more lessons
+                </Button>
+              )}
+            </>
+          )}
+        </>
+      )}
+      <Dialog
+        open={picker}
+        onOpenChange={(next) => {
+          if (!busy) {
+            setPicker(next);
+            setError("");
+          }
+        }}
+        title={
+          pickerStep === "words"
+            ? "Choose your lesson vocabulary"
+            : "Shape your lesson"
+        }
+        description={
+          pickerStep === "words"
+            ? "Step 1 of 2 · Choose 5–10 different words or phrases."
+            : "Step 2 of 2 · Choose where and how you want to use these words."
+        }
+        className="custom-picker-dialog"
+      >
+        {pickerStep === "words" && (
+          <>
+            <div className="custom-picker-tools">
+              <div className="search-field">
+                <Search size={16} />
+                <input
+                  aria-label="Search lesson vocabulary"
+                  placeholder="Characters, pinyin, or meaning"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <select
+                aria-label="Lesson word bank"
+                value={bank}
+                onChange={(e) => setBank(e.target.value)}
+              >
+                <option value="all">All word banks</option>
+                {library.banks.map((bank) => (
+                  <option key={bank.id} value={bank.id}>
+                    {bank.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="custom-selection-count">
+              <strong>{selected.length} / 10 selected</strong>
+              <button
+                disabled={busy || !selected.length}
+                onClick={() => setSelected([])}
+              >
+                Clear selection
+              </button>
+            </div>
+            <div className="custom-word-picker">
+              {candidates.map((word) => (
+                <label key={word.id}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Include ${word.text}`}
+                    checked={selected.includes(word.id)}
+                    disabled={
+                      busy ||
+                      (!selected.includes(word.id) && selected.length >= 10)
+                    }
+                    onChange={(e) =>
+                      setSelected((old) =>
+                        e.target.checked
+                          ? [...old, word.id]
+                          : old.filter((id) => id !== word.id),
+                      )
+                    }
+                  />
+                  <span>
+                    <strong lang="zh-Hant">{word.text}</strong>
+                    <small>{word.pinyin}</small>
+                    <span>{word.meaning}</span>
+                    <VocabularyUsageTags value={word} />
+                  </span>
+                </label>
+              ))}
+              {!candidates.length && (
+                <p className="muted">
+                  No matching saved entries. Save vocabulary from a transcript
+                  first, or change your filter.
+                </p>
+              )}
+            </div>
+          </>
+        )}
+        {pickerStep === "settings" && (
+          <div className="custom-settings form-stack">
+            <p className="small muted">
+              {selected.length} entries selected. Your saved meanings and usage
+              labels guide the examples.
+            </p>
+            <label>
+              Learning situation
+              <textarea
+                value={options.situation}
+                maxLength={240}
+                disabled={busy}
+                placeholder="e.g. Ordering lunch with classmates, following a university lecture, or presenting at work"
+                onChange={(e) =>
+                  setOptions((old) => ({ ...old, situation: e.target.value }))
+                }
+              />
+            </label>
+            <p className="small muted">
+              Optional · Leave blank to choose a setting from your vocabulary.
+            </p>
+            <div className="lesson-option-grid">
+              <label>
+                Difficulty
+                <select
+                  value={options.difficulty}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setOptions((old) => ({
+                      ...old,
+                      difficulty: e.target.value as LessonOptions["difficulty"],
+                    }))
+                  }
+                >
+                  <option value="beginner">
+                    Beginner · short, simple sentences
+                  </option>
+                  <option value="intermediate">
+                    Intermediate · connected ideas
+                  </option>
+                  <option value="advanced">
+                    Advanced · nuanced expression
+                  </option>
+                </select>
+              </label>
+              <label>
+                Speech style
+                <select
+                  value={options.speechStyle}
+                  disabled={busy}
+                  onChange={(e) =>
+                    setOptions((old) => ({
+                      ...old,
+                      speechStyle: e.target
+                        .value as LessonOptions["speechStyle"],
+                    }))
+                  }
+                >
+                  <option value="match-vocabulary">Match my vocabulary</option>
+                  <option value="casual">Casual</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="formal">Formal</option>
+                </select>
+              </label>
+            </div>
+            <label className="lesson-context-toggle">
+              <input
+                type="checkbox"
+                checked={options.includeSourceContext}
+                disabled={busy}
+                onChange={(e) =>
+                  setOptions((old) => ({
+                    ...old,
+                    includeSourceContext: e.target.checked,
+                  }))
+                }
+              />
+              Use short excerpts from the original transcripts
+            </label>
+            <p className="small muted">
+              Up to 240 characters per entry help keep the original meaning.
+              Difficulty changes surrounding grammar; your saved expressions
+              stay intact.
+            </p>
+          </div>
+        )}
+        <p className="small muted">
+          A new lesson uses one Gemini generation request and is saved to your
+          account. The same vocabulary and settings reopen the saved lesson. Up
+          to five generation attempts per day.
+        </p>
+        {error && (
+          <p className="inline-error" role="alert">
+            {error}
+          </p>
+        )}
+        {pickerStep === "settings" && (
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setPickerStep("words")}
+          >
+            <ArrowLeft size={16} />
+            Back to vocabulary
+          </Button>
+        )}
+        <Button
+          disabled={busy || selected.length < 5 || selected.length > 10}
+          onClick={() =>
+            pickerStep === "words" ? setPickerStep("settings") : void generate()
+          }
+        >
+          {busy ? (
+            <>
+              <LoaderCircle size={16} className="spin" />
+              Generating and saving…
+            </>
+          ) : (
+            <>
+              <Sparkles size={16} />
+              {pickerStep === "words"
+                ? "Next: lesson settings"
+                : "Create or open lesson"}
+            </>
+          )}
+        </Button>
+      </Dialog>
+    </section>
+  );
+}
+
+function LessonReader({ lesson }: { lesson: CustomLesson }) {
+  const [tab, setTab] = useState<"read" | "practice">("read");
+  const [translations, setTranslations] = useState(true);
+  const [pronunciation, setPronunciation] = useState(true);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState(false);
+  const content = lesson.content!;
+  const correct = content.lines.filter(
+    (line) => answers[line.wordId] === line.wordId,
+  ).length;
+  return (
+    <article className="custom-reader">
+      <header>
+        <p className="eyebrow">
+          SAVED PERSONAL LESSON · {lesson.words.length} ENTRIES
+        </p>
+        <h2>{lesson.title}</h2>
+        <p>{content.introduction}</p>
+        {lesson.options && (
+          <div className="lesson-saved-settings">
+            <p>
+              {lesson.options.situation ||
+                "A setting inspired by your vocabulary"}
+            </p>
+            <span>
+              {lesson.options.difficulty} ·{" "}
+              {lesson.options.speechStyle === "match-vocabulary"
+                ? "Vocabulary’s natural style"
+                : lesson.options.speechStyle}{" "}
+              ·{" "}
+              {lesson.options.includeSourceContext
+                ? "Original context included where available"
+                : "Without source excerpts"}
+            </span>
+          </div>
+        )}
+        <small>
+          AI-generated study material. Meanings and phrasing may need review.
+        </small>
+      </header>
+      <div
+        className="custom-reader-tabs"
+        role="group"
+        aria-label="Lesson activity"
+      >
+        <button aria-pressed={tab === "read"} onClick={() => setTab("read")}>
+          Read the scene
+        </button>
+        <button
+          aria-pressed={tab === "practice"}
+          onClick={() => setTab("practice")}
+        >
+          Fill the gaps
+        </button>
+      </div>
+      {tab === "read" ? (
+        <>
+          <div className="custom-reader-options">
+            <label>
+              <input
+                type="checkbox"
+                checked={pronunciation}
+                onChange={(e) => setPronunciation(e.target.checked)}
+              />
+              Show pinyin
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={translations}
+                onChange={(e) => setTranslations(e.target.checked)}
+              />
+              Show translations
+            </label>
+          </div>
+          <ol className="custom-scene">
+            {content.lines.map((line) => {
+              const word = lesson.words.find(
+                (word) => word.id === line.wordId,
+              )!;
+              const parts = line.text.split(word.text);
+              return (
+                <li key={line.wordId}>
+                  {pronunciation && (
+                    <p className="custom-line-pinyin">{line.pinyin}</p>
+                  )}
+                  <p className="custom-line-text" lang="zh-Hant">
+                    {parts.map((part, index) => (
+                      <span key={index}>
+                        {index > 0 && <mark>{word.text}</mark>}
+                        {part}
+                      </span>
+                    ))}
+                  </p>
+                  {translations && <p>{line.meaning}</p>}
+                </li>
+              );
+            })}
+          </ol>
+          <details className="custom-vocabulary">
+            <summary>Review the {lesson.words.length} saved entries</summary>
+            {lesson.words.map((word) => (
+              <div key={word.id}>
+                <strong lang="zh-Hant">{word.text}</strong>
+                <span>{word.pinyin}</span>
+                <p>{word.meaning}</p>
+                <VocabularyUsageTags value={word} />
+              </div>
+            ))}
+          </details>
+        </>
+      ) : (
+        <>
+          <p className="custom-practice-intro">
+            Choose the saved expression that completes each line. Check your
+            answers when you’re ready.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setChecked(true);
+            }}
+          >
+            <ol className="custom-scene">
+              {content.lines.map((line, index) => {
+                const word = lesson.words.find(
+                  (word) => word.id === line.wordId,
+                )!;
+                return (
+                  <li key={line.wordId}>
+                    <p className="custom-line-text" lang="zh-Hant">
+                      {clozeLine(line.text, word.text)}
+                    </p>
+                    <select
+                      aria-label={`Answer for line ${index + 1}`}
+                      value={answers[line.wordId] || ""}
+                      disabled={checked}
+                      required
+                      onChange={(e) =>
+                        setAnswers((old) => ({
+                          ...old,
+                          [line.wordId]: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Choose an expression</option>
+                      {lesson.words.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.text}
+                        </option>
+                      ))}
+                    </select>
+                    {checked && (
+                      <div
+                        className="custom-answer"
+                        data-correct={answers[line.wordId] === line.wordId}
+                      >
+                        <strong>
+                          {answers[line.wordId] === line.wordId
+                            ? "Correct"
+                            : "Review this one"}
+                          : {word.text}
+                        </strong>
+                        <p>{line.pinyin}</p>
+                        <p>{line.meaning}</p>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            {checked ? (
+              <div className="custom-practice-result" role="status">
+                <Check size={20} />
+                <strong>
+                  {correct} of {lesson.words.length} correct
+                </strong>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setAnswers({});
+                    setChecked(false);
+                  }}
+                >
+                  Practise again
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="submit"
+                disabled={
+                  Object.keys(answers).filter((id) => answers[id]).length <
+                  lesson.words.length
+                }
+              >
+                Check answers
+              </Button>
+            )}
+          </form>
+        </>
+      )}
+      <p className="custom-reader-footnote">
+        This lesson uses a saved snapshot of your vocabulary. Editing or
+        deleting the original entries won’t change it. Practice answers reset
+        when you leave the lesson.
+      </p>
+    </article>
+  );
+}

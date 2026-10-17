@@ -70,9 +70,34 @@ export async function handle(fn: () => Promise<Response>) {
     if (error instanceof HttpError)
       return Response.json({ error: error.message }, { status: error.status });
     // Do not expose provider payloads, database URLs, or private user content.
+    const code =
+      error instanceof Error && "code" in error ? error.code : undefined;
+    const syscall =
+      error instanceof Error && "syscall" in error ? error.syscall : undefined;
+    const safeCode =
+      typeof code === "number" ||
+      (typeof code === "string" &&
+        [
+          "ECONNREFUSED",
+          "ENOTFOUND",
+          "ETIMEOUT",
+          "ETIMEDOUT",
+          "ESERVFAIL",
+          "ENODATA",
+          "EAI_AGAIN",
+          "ECONNRESET",
+        ].includes(code))
+        ? code
+        : undefined;
+    const safeSyscall =
+      typeof syscall === "string" &&
+      ["querySrv", "queryTxt", "getaddrinfo", "connect"].includes(syscall)
+        ? syscall
+        : undefined;
     console.error(
       "Convocab request failed:",
       error instanceof Error ? error.name : "UnknownError",
+      { code: safeCode, syscall: safeSyscall },
     );
     return Response.json(
       { error: "The request could not be completed. Please try again." },

@@ -1,3 +1,4 @@
+import type { VocabularyUsage } from "./vocabulary-labels";
 export type Segment = {
   id: string;
   start: number;
@@ -7,6 +8,10 @@ export type Segment = {
 };
 export type Lesson = {
   id: string;
+  source?: "youtube";
+  youtubeId?: string;
+  captionProvider?: "open-source" | "supadata";
+  captionLanguage?: string;
   title: string;
   status:
     | "uploading"
@@ -21,7 +26,7 @@ export type Lesson = {
   error?: string;
 };
 export type Bank = { id: string; name: string };
-export type Word = {
+export type Word = VocabularyUsage & {
   id: string;
   bankId: string;
   text: string;

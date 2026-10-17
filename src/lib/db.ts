@@ -3,7 +3,8 @@ import { MongoClient, type Db } from "mongodb";
 import type { Lesson, Bank, Word, Review } from "./types";
 export type Owned<T> = T & { _id: string; userId: string };
 export type LessonDoc = Owned<Lesson> & {
-  uploadPath: string;
+  uploadPath?: string;
+  importStartedAt?: Date;
   providerId?: string;
   lastPoll?: Date;
   submittedAt?: Date;
@@ -23,6 +24,10 @@ export async function database() {
       const db = client.db(process.env.MONGODB_DB || "convocab");
       await Promise.all([
         db.collection("lessons").createIndex({ userId: 1, createdAt: -1 }),
+        db.collection("words").createIndex({ userId: 1, createdAt: -1 }),
+        db
+          .collection("customLessons")
+          .createIndex({ userId: 1, createdAt: -1, _id: -1 }),
         db
           .collection("words")
           .createIndex(
@@ -68,5 +73,9 @@ export function publicLesson(doc: LessonDoc): Lesson {
     segments: doc.segments || [],
     createdAt: doc.createdAt,
     error: doc.error,
+    source: doc.source,
+    youtubeId: doc.youtubeId,
+    captionProvider: doc.captionProvider,
+    captionLanguage: doc.captionLanguage,
   };
 }

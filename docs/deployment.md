@@ -1,0 +1,168 @@
+# Deploy Convocab to Vercel
+
+This guide deploys the existing Next.js app, including its API routes. MongoDB Atlas, Clerk, private Vercel Blob, AssemblyAI, Gemini, and optional Supadata remain external services. No Cloudflare tunnel or local server is needed for the hosted app.
+
+## 1. Prepare the repository
+
+Run commands from the project folder containing `package.json`. On this Windows checkout:
+
+```powershell
+Set-Location D:\Software\Convocab
+git status --short
+git check-ignore .env.local
+git ls-files -- .env.local
+```
+
+`git check-ignore` should print `.env.local`; `git ls-files` should print nothing. The included `.gitignore` excludes `.env*` except the safe `.env.example` template, plus `node_modules`, `.next`, `.vercel`, and temporary/test output. Keep `.env.local` on your computer. Add credentials through Vercel's environment variable settings, not through a committed file. Only the Clerk publishable key belongs in a `NEXT_PUBLIC_` variable.
+
+If an environment file is ever tracked, ignoring it does not untrack it. Remove it from Git's index with `git rm --cached -- .env.local` (this keeps the local file). If real secrets have already been pushed, rotate those credentials; a later deletion does not remove them from history.
+
+Review the files you intend to publish, commit the application source, `package.json`, `package-lock.json`, configuration, `.env.example`, and documentation, and push to a Git repository supported by Vercel. GitHub Desktop or your usual Git workflow is sufficient. Do not force-add ignored files. A private repository works too.
+
+Before pushing, verify the application:
+
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+Run `npm.cmd ci` first on a fresh checkout without dependencies. Vercel installs dependencies separately during its build.
+
+## 2. Choose a test deployment or a public launch
+
+**Hosted testing:** keep the matching Clerk development keys you already use (`pk_test_...` and `sk_test_...`). This preserves the existing Clerk identities. Reusing the same MongoDB database and private Blob store lets those accounts access their current saved material. This is still a test app, even if you deploy it into Vercel's environment named **Production**. Clerk's development instance has development limits; it is not the public-launch configuration. See [Clerk environments](https://clerk.com/docs/guides/development/managing-environments).
+
+**Public launch:** configure a Clerk production instance with a domain you own, its DNS records, and production OAuth credentials if you enable Google sign-in. Use its matching `pk_live_...` and `sk_live_...` keys in Vercel. Clerk development and production users are separate. Convocab keys data by Clerk user ID, so switching instances does not automatically attach old test word banks to a newly created production account, even with the same email. See [Clerk's production setup](https://clerk.com/docs/guides/development/deployment/production).
+
+Do not mix a publishable key from one Clerk instance with a secret key from another. No Clerk webhook or custom sign-in route is required by this app's modal sign-in flow.
+
+## 3. Import the project
+
+In Vercel, choose **Add New → Project**, connect your Git provider, and import the repository. Use these settings:
+
+| Setting          | Value                                                               |
+| ---------------- | ------------------------------------------------------------------- |
+| Framework preset | Next.js                                                             |
+| Root directory   | Folder containing `package.json`; repository root for this checkout |
+| Install command  | `npm ci`                                                            |
+| Build command    | `npm run build`                                                     |
+| Output directory | Leave the Next.js default; do not set `out`                         |
+| Node.js          | 24.x, matching the runtime used for recent local verification       |
+
+The package's current `node >=22` range is compatible with Node 24. Vercel's package-engine rules can override the dashboard's version selection; check the build log. See [supported Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
+
+You can deploy the credential-free demo first to establish the project and its domain. Then configure the services below and redeploy. Copy the **stable production domain** from the project's Domains settings, such as `https://your-project.vercel.app`; do not use a URL specific to one deployment. The example domain in this guide is a placeholder, not a reserved address.
+
+## 4. Add environment variables
+
+Open **Project → Settings → Environment Variables**. For your first hosted deployment, select **Production** for these values. Enter the raw value without surrounding quotes. Use Secret/sensitive storage for credentials where available. Changing variables requires a new deployment; it does not change an already running deployment. See [Vercel environment variables](https://vercel.com/docs/environment-variables).
+
+| Variable                            | Value to add                                                              | Purpose                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Publishable key from the chosen Clerk instance                            | Browser sign-in; intentionally public                             |
+| `CLERK_SECRET_KEY`                  | Matching Clerk secret key                                                 | Server authentication                                             |
+| `MONGODB_URI`                       | Atlas driver connection string containing the database user's credentials | Account storage; server-only                                      |
+| `MONGODB_DB`                        | `convocab` for the existing database                                      | Must match the database user's permissions                        |
+| `BLOB_READ_WRITE_TOKEN`             | Token for your **private** Blob store                                     | Uploads, playback, and deletion                                   |
+| `ASSEMBLYAI_API_KEY`                | Existing AssemblyAI API key                                               | Uploaded-audio transcription                                      |
+| `ASSEMBLYAI_SPEECH_MODEL`           | `universal-2`, the current adapter default, if available on your account  | Mandarin transcription model                                      |
+| `GEMINI_API_KEY`                    | Existing working Gemini API key                                           | Translation, lessons, and usage labels                            |
+| `GEMINI_MODEL`                      | The exact model ID currently working in your local setup                  | Must support the app's structured JSON output                     |
+| `SUPADATA_API_KEY`                  | Existing Supadata key                                                     | Recommended fallback when direct YouTube caption extraction fails |
+| `YOUTUBE_FORCE_SUPADATA`            | `false`                                                                   | Keep open-source extraction first, Supadata second                |
+| `APP_URL`                           | `https://your-project.vercel.app` or your canonical custom domain         | Request-origin checks and AssemblyAI audio retrieval              |
+| `VERCEL_BLOB_CALLBACK_URL`          | The **same HTTPS origin** as `APP_URL`                                    | Explicit Blob callback origin                                     |
+| `MEDIA_SIGNING_SECRET`              | Random server-only secret of at least 32 characters                       | Expiring access to private audio for AssemblyAI                   |
+
+Leave **`NODE_DNS_SERVERS` unset on Vercel** unless a diagnosed deployment DNS issue requires it. It was a local troubleshooting override, not a normal deployment requirement. Do not manually set Vercel-managed variables such as `VERCEL_URL`, or add `NODE_ENV` to enable production mode.
+
+Generate a media secret locally if you do not already have one:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Copy the result directly into the environment setting, not the README or Git. Keep it stable across ordinary redeployments. Rotating it invalidates outstanding signed audio URLs.
+
+Missing service credentials disable related functionality: Clerk plus MongoDB enables account persistence; audio uploads also require Blob, AssemblyAI, an HTTPS `APP_URL`, and the media secret. Gemini enables AI translation and generation. Supadata is optional, but cloud-hosted YouTube extraction can be blocked, so configure it for a more reliable caption import.
+
+## 5. Connect storage and authentication
+
+### MongoDB Atlas
+
+Use the Atlas-provided URI and your application database user, such as `convocab_app`, with read/write permission for `convocab`. URL-encode special characters in the password. The Atlas project name and cluster display name do not need to match the database name.
+
+Vercel's default outbound addresses are dynamic; adding only your home IP does not allow hosted functions to connect. If your plan has static egress, add those addresses to Atlas's IP access list. A simple pilot alternative is an Atlas `0.0.0.0/0` entry, which permits connection attempts from any IP; authentication is still required, but network restriction is lost. Use a strong, dedicated database password and limited database permissions if choosing this option. See [Vercel egress options](https://vercel.com/kb/guide/how-to-allowlist-deployment-ip-address) and [Atlas IP access lists](https://www.mongodb.com/docs/atlas/security/ip-access-list/).
+
+### Private Vercel Blob
+
+Connect the **existing private store** to the Vercel project if you want to keep playing previously uploaded recordings. Include the Production environment in the store connection and verify that the variable is named exactly `BLOB_READ_WRITE_TOKEN`. Connecting a new empty store does not migrate old media. For a new environment with a new database, create a private store under the project's Storage section. See [Vercel Blob client uploads](https://vercel.com/docs/vercel-blob/client-upload).
+
+Convocab uses `handleUpload` and its read-write token, not an OIDC-only integration. Audio uploads already go directly from the browser to Blob. Do not change the store to public or add a separate upload server.
+
+### Clerk
+
+For hosted testing, verify sign-in on the Vercel domain with your existing development instance. For launch, finish Clerk's production domain/DNS and Google OAuth setup before switching to live keys. If you configured custom redirect or origin allowlists, update them for the chosen domain. The application opens Clerk's sign-in modal; no new `/sign-in` page needs to be created.
+
+## 6. Replace the Cloudflare tunnel
+
+In **Vercel's Production environment**, replace the tunnel values with the stable app origin:
+
+```dotenv
+APP_URL=https://your-project.vercel.app
+VERCEL_BLOB_CALLBACK_URL=https://your-project.vercel.app
+```
+
+Use `https://`, with **no trailing slash and no path**. In particular, do not append `/api/upload`: the installed Blob SDK adds that route. The SDK can derive a Vercel callback automatically, but setting this explicit origin keeps both services aimed at the domain you intend to use.
+
+This app compares write-request origins with `APP_URL`. Open the app at that exact origin. A custom domain, a `www` variant, and a generated deployment URL are different origins; using a different one can cause **Request origin is not allowed**. Pick a canonical domain and redirect other public aliases to it where appropriate.
+
+In **Project → Settings → Deployment Protection**, make sure this production domain is reachable by external services. Standard Protection leaves production domains accessible while protecting other deployment URLs. AssemblyAI cannot complete an interactive Vercel login to fetch audio. Convocab itself still checks signed media tokens and account permissions. Do not remove those application checks. See [Vercel Deployment Protection](https://vercel.com/docs/deployment-protection).
+
+Redeploy after changing the variables. The hosted app now runs on Vercel and remains available when your computer, `npm run dev`, and cloudflared are stopped. No AssemblyAI webhook URL needs changing: this implementation polls transcription jobs, and gives AssemblyAI its media URL when submitting a job.
+
+Your local `.env.local` remains independent:
+
+| Where you run the app                            | `APP_URL`                                     | `VERCEL_BLOB_CALLBACK_URL` |
+| ------------------------------------------------ | --------------------------------------------- | -------------------------- |
+| Vercel production                                | Stable public HTTPS app origin                | Same HTTPS origin          |
+| Local development without audio-provider testing | `http://localhost:3000`                       | Unset                      |
+| Local audio-provider testing through a tunnel    | Current `https://...trycloudflare.com` origin | Same tunnel origin         |
+
+Do not replace your local `APP_URL` with the Vercel domain while browsing localhost; that would fail the origin check. You only need another tunnel when testing local audio uploads/transcription. Stopping it does not affect the hosted application.
+
+## 7. Redeploy and verify
+
+In **Deployments**, redeploy the latest production deployment after saving configuration, or push a new commit to the configured production branch. Open the stable production domain, including in a private browser window to check that Vercel is not intercepting it with a login screen.
+
+1. Confirm Studio Red and the top-right **Sign in to sync** button appear while signed out.
+2. Sign in, open Word banks, save a phrase, and refresh. The Cloud workspace label alone does not prove MongoDB connected.
+3. Import a public YouTube video with Chinese captions. Select a phrase, translate it, and save it.
+4. Upload a short MP3 or M4A before trying a long recording. Check transcription, playback, the waveform, and seeking.
+5. Generate a lesson from 5–10 saved entries. Reopen it to confirm it was saved.
+6. Use a second account to confirm its library and word banks are separate.
+
+The Next.js circular development indicator is absent from production builds. Any Vercel Toolbar shown to project members is a separate Vercel feature.
+
+## Preview deployments and future updates
+
+Vercel's Production and Preview variables are separate. Begin with one working production-domain test deployment. For branch previews, use a separate test database/store and Clerk development keys where practical. Configure `APP_URL` and the callback origin for a stable preview/branch domain, and browse that domain. Do not blindly reuse production `APP_URL` on arbitrary preview URLs: Convocab's origin check will reject their writes. Protected previews also need an explicit provider-access strategy before testing transcription; the current app does not attach Vercel protection-bypass tokens to media URLs.
+
+Push normal UI/code changes to the repository to trigger new deployments. The stable production domain stays the same; no tunnel or URL edits are needed for each release. Database and Blob contents persist independently of deployments. AI quotas remain shared across the provider accounts used by your keys, and deploying does not reset them.
+
+## Troubleshooting
+
+| Symptom                                               | Check                                                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Demo mode or missing sign-in                          | Both matching Clerk keys must be present in the deployed environment; redeploy after adding them.                                          |
+| Cloud workspace, but library returns 500              | Check Vercel runtime logs, Atlas network access, URI encoding, database permissions, and `MONGODB_DB`.                                     |
+| Writes return 403                                     | Browser origin must exactly match `APP_URL`.                                                                                               |
+| Upload disabled                                       | Blob token, AssemblyAI key, media secret length, HTTPS app URL, and signed-in cloud mode.                                                  |
+| Upload succeeds but transcription cannot fetch audio  | Correct public `APP_URL`, reachable `/api/media/...`, deployment protection, private-store token, and media-signing secret.                |
+| Blob callbacks fail                                   | Callback is an HTTPS origin without a path/trailing slash; store token matches; route is not blocked by Vercel protection.                 |
+| JSON error containing `<!DOCTYPE`                     | Inspect the response status and runtime logs; a protection/login page or routing error may be returning HTML.                              |
+| Existing data seems missing after changing Clerk keys | Development and production accounts have different identities; no automatic owner migration is implemented.                                |
+| AI request times out or reports quota                 | Provider model/key availability, provider quotas, and Vercel function duration settings. AI generation routes request a 60-second maximum. |
+
+See [development and feature details](development.md) for service behavior, app limits, and local troubleshooting.

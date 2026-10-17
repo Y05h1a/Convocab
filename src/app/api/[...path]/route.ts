@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { MongoServerError } from "mongodb";
 import { get, head, del } from "@vercel/blob";
 import { parseWebStream } from "music-metadata";
 import { z } from "zod";
@@ -17,13 +18,16 @@ import {
   fileSchema,
   lookupSchema,
   wordSchema,
+  wordEditSchema,
+  lessonTitleSchema,
   MAX_BYTES,
   MAX_SECONDS,
-  validSelection,
+  validTranscriptSelection,
 } from "@/lib/domain";
 import { mediaToken } from "@/lib/media-token";
 import { sample } from "@/lib/sample";
 import { speech, transcriptResult, translate } from "@/lib/providers";
+import { importYouTubeLesson } from "@/lib/youtube-lessons";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -34,10 +38,14 @@ async function dispatch(request: Request, ctx: Context) {
   const [resource, id, action] = path;
   if (request.method !== "GET") sameOrigin(request);
   const db = await collections();
+  if (resource === "youtube" && !id && request.method === "POST")
+    return Response.json(
+      await importYouTubeLesson(userId, await jsonBody(request)),
+    );
   if (resource === "library" && request.method === "GET") {
     const bankId = `default-${userId}`;
     await db.banks.updateOne(
-      { _id: bankId },
+      { userId, name: "Everyday Mandarin" },
       {
         $setOnInsert: {
           _id: bankId,
@@ -90,16 +98,11 @@ async function dispatch(request: Request, ctx: Context) {
         body.lessonId === "sample"
           ? sample
           : await db.lessons.findOne({ id: body.lessonId, userId });
-      if (
-        !lesson ||
-        !lesson.segments.some(
-          (s) =>
-            s.text === body.context &&
-            s.start === body.start &&
-            validSelection(body.text, s.text),
-        )
-      )
-        throw new HttpError(400, "Select text from a transcript segment.");
+      if (!lesson || !validTranscriptSelection(lesson.segments, body))
+        throw new HttpError(
+          400,
+          "Select text from consecutive transcript lines.",
+        );
     }
   }
   if (resource === "words" && request.method === "POST") {
@@ -111,15 +114,7 @@ async function dispatch(request: Request, ctx: Context) {
       body.lessonId === "sample"
         ? sample
         : await db.lessons.findOne({ id: body.lessonId, userId });
-    if (
-      !lesson ||
-      !lesson.segments.some(
-        (s) =>
-          s.start === body.start &&
-          s.text === body.context &&
-          validSelection(body.text, s.text),
-      )
-    )
+    if (!lesson || !validTranscriptSelection(lesson.segments, body))
       throw new HttpError(400, "This selection no longer matches its source.");
     const key = {
       userId,
@@ -142,6 +137,30 @@ async function dispatch(request: Request, ctx: Context) {
       { upsert: true },
     );
     return Response.json(publicDoc((await db.words.findOne(key))!));
+  }
+  if (resource === "words" && id && !action && request.method === "PATCH") {
+    const changes = wordEditSchema.parse(await jsonBody(request));
+    if (
+      changes.bankId !== undefined &&
+      !(await db.banks.findOne({ id: changes.bankId, userId }))
+    )
+      throw new HttpError(404, "Destination word bank not found.");
+    try {
+      const word = await db.words.findOneAndUpdate(
+        { id, userId },
+        { $set: changes },
+        { returnDocument: "after" },
+      );
+      if (!word) throw new HttpError(404, "Saved phrase not found.");
+      return Response.json(publicDoc(word));
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000)
+        throw new HttpError(
+          409,
+          "Another entry in this word bank already has that text and translation.",
+        );
+      throw error;
+    }
   }
   if (resource === "words" && id && request.method === "DELETE") {
     await db.words.deleteOne({ id, userId });
@@ -194,6 +213,16 @@ async function dispatch(request: Request, ctx: Context) {
   if (resource === "lessons" && id) {
     const lesson = await db.lessons.findOne({ id, userId });
     if (!lesson) throw new HttpError(404, "Lesson not found.");
+    if (!action && request.method === "PATCH") {
+      const { title } = lessonTitleSchema.parse(await jsonBody(request));
+      const updated = await db.lessons.findOneAndUpdate(
+        { id, userId },
+        { $set: { title } },
+        { returnDocument: "after" },
+      );
+      if (!updated) throw new HttpError(404, "Lesson not found.");
+      return Response.json(publicLesson(updated));
+    }
     if (request.method === "GET") return Response.json(publicLesson(lesson));
     if (request.method === "DELETE") {
       if (["submitting", "submission_unknown"].includes(lesson.status))
@@ -216,13 +245,20 @@ async function dispatch(request: Request, ctx: Context) {
             "The speech service could not delete this recording yet. Please retry.",
           );
       }
-      await del(lesson.uploadPath);
+      if (lesson.uploadPath) await del(lesson.uploadPath);
       await db.lessons.deleteOne({ id, userId });
       return Response.json({ ok: true });
     }
     if (action === "start" && request.method === "POST") {
+      if (lesson.source === "youtube")
+        throw new HttpError(
+          400,
+          "YouTube lessons use existing captions. Import the video link again to retry.",
+        );
       if (lesson.status !== "uploading")
         return Response.json(publicLesson(lesson));
+      if (!lesson.uploadPath)
+        throw new HttpError(404, "Audio upload not found.");
       if (!features().upload)
         throw new HttpError(503, "Transcription is not configured.");
       const blob = await head(lesson.uploadPath);
@@ -374,4 +410,6 @@ export const GET = (request: Request, ctx: Context) =>
 export const POST = (request: Request, ctx: Context) =>
   handle(() => dispatch(request, ctx));
 export const DELETE = (request: Request, ctx: Context) =>
+  handle(() => dispatch(request, ctx));
+export const PATCH = (request: Request, ctx: Context) =>
   handle(() => dispatch(request, ctx));

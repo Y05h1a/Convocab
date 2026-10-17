@@ -1,0 +1,452 @@
+:root {
+  --sidebar-width: 232px;
+}
+.sidebar {
+  width: var(--sidebar-width);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+main {
+  margin-left: var(--sidebar-width);
+}
+.app-shell {
+  isolation: isolate;
+  position: relative;
+}
+.workspace-backdrop {
+  position: fixed;
+  inset: 0 0 0 var(--sidebar-width);
+  background-size: cover;
+  background-position: center;
+  z-index: -1;
+  pointer-events: none;
+}
+.workspace-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  opacity: 0.22;
+}
+.source-card,
+.player-panel,
+.transcript-panel,
+.library-rail,
+.word-row,
+.goal-settings-card,
+.dialog-content,
+.flashcard,
+.empty-state,
+.processing-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 5px 20px #00000008;
+}
+.sample-card,
+.page-heading,
+.goal-card {
+  background: var(--surface-soft);
+}
+.topbar,
+.sidebar {
+  background: var(--sidebar);
+}
+.source-card {
+  border-top-width: 1px;
+}
+.nav-item.active {
+  box-shadow: none;
+}
+.library-item.is-selected {
+  box-shadow: none;
+  background: var(--accent-strong);
+  border-color: var(--border);
+}
+.button {
+  transition: none;
+}
+.goal-card {
+  margin-top: 22px;
+  padding: 16px;
+}
+.goal-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--primary);
+}
+.goal-card-top button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 4px;
+}
+.goal-card h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 12px 0 8px;
+}
+.goal-card > p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.goal-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 16px 0;
+  margin-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.goal-totals strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.goal-totals span {
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.goal-meter-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--foreground);
+  margin-bottom: 8px;
+}
+.goal-card progress,
+.goal-summary-meter progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--accent-strong);
+  accent-color: var(--primary);
+}
+.goal-card progress::-webkit-progress-bar,
+.goal-summary-meter progress::-webkit-progress-bar {
+  background: var(--accent-strong);
+}
+.goal-card progress::-webkit-progress-value,
+.goal-summary-meter progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 8px;
+}
+.goal-card progress::-moz-progress-bar,
+.goal-summary-meter progress::-moz-progress-bar {
+  background: var(--primary);
+}
+.goal-card > small {
+  display: block;
+  font-size: 10px;
+  margin-top: 8px;
+}
+.goal-summary-meter {
+  margin-bottom: 22px;
+}
+.goal-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 0;
+  margin-top: 6px;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 11px;
+  text-align: left;
+  line-height: 1.5;
+}
+.goals-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 22px;
+  max-width: 1050px;
+}
+.goal-settings-card {
+  padding: 26px;
+  border-radius: 15px;
+  min-width: 0;
+}
+.goal-settings-card h2 {
+  font-size: 20px;
+}
+.goal-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.goal-inputs input,
+.goal-inputs select {
+  width: 100%;
+}
+.goal-inputs label {
+  min-width: 0;
+}
+.goal-encouragement {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+}
+.goal-encouragement svg {
+  flex-shrink: 0;
+  color: var(--primary);
+  margin-top: 2px;
+}
+.goal-encouragement p {
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.goal-success {
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.goal-summary {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0;
+}
+.goal-summary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-soft);
+  padding: 16px;
+  border-radius: 10px;
+}
+.goal-summary span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.goal-summary strong {
+  font-size: 27px;
+  color: var(--primary);
+}
+.goal-welcome {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+  margin-top: 20px;
+  color: var(--primary);
+}
+.appearance-dialog {
+  width: min(740px, calc(100% - 32px));
+}
+.appearance-sections {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  margin: 20px 0 16px;
+  padding-bottom: 12px;
+}
+.appearance-sections button,
+.theme-filter button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 12px;
+}
+.appearance-sections button[aria-pressed="true"],
+.theme-filter button[aria-pressed="true"] {
+  background: var(--accent-strong);
+  color: var(--foreground);
+}
+.theme-filter {
+  display: flex;
+  gap: 4px;
+}
+.theme-filter button {
+  font-size: 11px;
+  padding: 7px 10px;
+}
+.theme-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.theme-option {
+  background: var(--surface-soft);
+}
+.theme-option[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: none;
+  background: var(--accent-soft);
+}
+.theme-preview {
+  height: 57px;
+}
+.theme-preview > span:first-child {
+  grid-row: span 2;
+}
+.theme-preview > span:last-child {
+  width: 100%;
+  opacity: 1;
+}
+.theme-option-label {
+  margin-top: 8px;
+}
+.theme-option small {
+  font-size: 10px;
+}
+.appearance-status {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 20px;
+}
+.backdrop-settings {
+  display: grid;
+  gap: 16px;
+}
+.backdrop-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  aspect-ratio: 16 / 7;
+  background-color: var(--accent-soft);
+  background-size: cover;
+  background-position: center;
+  border-radius: 12px;
+  color: var(--primary);
+  font-size: 13px;
+  text-align: center;
+  padding: 16px;
+}
+.backdrop-settings .button-row {
+  justify-content: flex-start;
+}
+.page-footer {
+  display: block;
+  border-top: 0;
+  padding: 14px 16px;
+  background: var(--surface-soft);
+  border-radius: 12px 12px 0 0;
+}
+.footer-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.footer-guide > div {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 6px;
+}
+.footer-guide span {
+  grid-row: span 2;
+  color: var(--primary);
+  font-style: italic;
+  font-family: Georgia, serif;
+  font-size: 14px;
+}
+.footer-guide strong {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+.footer-guide p {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 12px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.footer-brand-row > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.footer-brand-row button {
+  color: var(--muted);
+}
+@media (max-width: 1279px) {
+  :root {
+    --sidebar-width: 216px;
+  }
+  .sidebar {
+    width: var(--sidebar-width);
+  }
+  main {
+    margin-left: var(--sidebar-width);
+  }
+  .workspace-columns.has-library {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+}
+@media (max-width: 1099px) {
+  .workspace-columns.has-library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .goals-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --sidebar-width: 0px;
+  }
+  main {
+    margin-left: 0;
+  }
+  .mobile-nav {
+    gap: 6px;
+  }
+  .mobile-nav button {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .theme-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .appearance-dialog {
+    padding: 22px;
+  }
+  .goal-settings-card {
+    padding: 20px;
+  }
+  .footer-guide {
+    gap: 10px;
+  }
+  .footer-guide > div {
+    display: block;
+  }
+  .footer-guide span {
+    display: block;
+    margin-bottom: 4px;
+  }
+  .footer-guide p {
+    display: none;
+  }
+  .footer-brand-row > p {
+    display: none;
+  }
+}

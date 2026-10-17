@@ -21,7 +21,8 @@ export const GET = (
     const userId = signed ? undefined : await owner();
     const { lessons } = await collections();
     const lesson = await lessons.findOne({ id, ...(userId ? { userId } : {}) });
-    if (!lesson) throw new HttpError(404, "Recording not found.");
+    if (!lesson || lesson.source === "youtube" || !lesson.uploadPath)
+      throw new HttpError(404, "Recording not found.");
     const blob = await head(lesson.uploadPath);
     // The URL comes from our private store, never from request input. Forward range
     // reads to support seeking without buffering a recording in function memory.

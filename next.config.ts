@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  // Allow development assets and hot reload through the configured HTTPS tunnel.
+  allowedDevOrigins: process.env.APP_URL
+    ? [new URL(process.env.APP_URL).hostname]
+    : [],
   serverExternalPackages: ["mongodb", "music-metadata"],
   async headers() {
     return [

@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { features } from "@/lib/config";
 import "./globals.css";
+import "./themes.css";
+import "./palettes.css";
+import "./personalization.css";
+import "./custom-lessons.css";
+import "./learn.css";
 export const metadata: Metadata = {
   title: "Convocab — Mandarin in context",
   description: "Turn real Mandarin conversations into vocabulary you remember.",

@@ -1,4 +1,18 @@
 "use client";
+import { SourceIllustration } from "./source-illustration";
+import { AudioVisualizer } from "./audio-visualizer";
+import { TranscriptCopy } from "./transcript-copy";
+import { LookupPanel } from "./lookup-panel";
+import type { LookupAnchor } from "@/lib/lookup-position";
+import { UsageLabelGenerator } from "./usage-label-generator";
+import { VocabularyUsageEditor, VocabularyUsageTags } from "./vocabulary-usage";
+import {
+  registers,
+  domains,
+  usageNames,
+  usageText,
+  type VocabularyUsage,
+} from "@/lib/vocabulary-labels";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { upload } from "@vercel/blob/client";
@@ -18,6 +32,7 @@ import {
   Leaf,
   LoaderCircle,
   Plus,
+  Pencil,
   Search,
   Sparkles,
   Trash2,
@@ -26,9 +41,20 @@ import {
   X,
   Download,
   RefreshCw,
+  Target,
+  Play,
+  Captions,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
+import { YouTubePlayer, type YouTubeControls } from "./youtube-player";
+import { LessonTitle } from "./lesson-title";
+import { Appearance } from "./appearance";
+import { CustomLessons } from "./custom-lessons";
+import { usePreferences, useGoalProgress } from "./use-preferences";
+import { GoalCard, GoalsView, GoalOnboarding } from "./goals";
+import { ListeningLibrary } from "./listening-library";
+import { youtubeId } from "@/lib/youtube";
 import { sample, sampleMeanings, demoLibrary } from "@/lib/sample";
 import {
   activeSegment,
@@ -37,8 +63,11 @@ import {
   MAX_BYTES,
   MAX_SECONDS,
   wordSchema,
+  wordEditSchema,
 } from "@/lib/domain";
 import { timestamp, cn } from "@/lib/utils";
+import { readTranscriptSelection } from "@/lib/transcript-selection";
+import { api } from "@/lib/api-client";
 import type {
   Bank,
   Features,
@@ -48,21 +77,6 @@ import type {
   Word,
 } from "@/lib/types";
 
-async function api<T>(
-  path: string,
-  body?: unknown,
-  method?: string,
-): Promise<T> {
-  const response = await fetch(`/api/${path}`, {
-    method: method || (body ? "POST" : "GET"),
-    headers: body ? { "content-type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(data.error || "Request failed. Please try again.");
-  return data;
-}
 const message = (error: unknown) =>
   error instanceof Error
     ? error.message
@@ -92,7 +106,7 @@ function Authenticated({ features }: { features: Features }) {
   );
 }
 
-function Studio({
+export function Studio({
   features,
   signedIn,
   identity,
@@ -107,14 +121,16 @@ function Studio({
   );
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [view, setView] = useState<"learn" | "listen" | "bank" | "review">(
-    "learn",
-  );
+  const [view, setView] = useState<
+    "learn" | "listen" | "bank" | "review" | "goals" | "custom"
+  >("learn");
   const [lesson, setLesson] = useState<Lesson>(sample);
   const [notice, setNotice] = useState("");
   const [setup, setSetup] = useState(false);
   const [query, setQuery] = useState("");
   const [bank, setBank] = useState("all");
+  const [registerFilter, setRegisterFilter] = useState("all");
+  const [domainFilter, setDomainFilter] = useState("all");
   const [newBank, setNewBank] = useState(false);
   const [bankName, setBankName] = useState("");
   const [creatingBank, setCreatingBank] = useState(false);
@@ -123,7 +139,14 @@ function Studio({
   const [showPinyin, setShowPinyin] = useState(true);
   const [follow, setFollow] = useState(true);
   const audio = useRef<HTMLAudioElement>(null);
+  const youtube = useRef<YouTubeControls>(null);
+  const [youtubeOpen, setYoutubeOpen] = useState(false);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [youtubeTitle, setYoutubeTitle] = useState("");
+  const [youtubeBusy, setYoutubeBusy] = useState(false);
+  const [youtubeError, setYoutubeError] = useState("");
   const transcript = useRef<HTMLDivElement>(null);
+  const [lookupAnchor, setLookupAnchor] = useState<LookupAnchor | null>(null);
   const [selection, setSelection] = useState<{
     text: string;
     context: string;
@@ -132,9 +155,26 @@ function Studio({
   } | null>(null);
   const [meaning, setMeaning] = useState("");
   const [pronunciation, setPronunciation] = useState("");
+  const [usage, setUsage] = useState<VocabularyUsage>({});
   const [saveBank, setSaveBank] = useState("");
   const [lookupBusy, setLookupBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<Word | null>(null);
+  const [editDraft, setEditDraft] = useState<
+    VocabularyUsage & {
+      bankId: string;
+      text: string;
+      pinyin: string;
+      meaning: string;
+    }
+  >({
+    bankId: "",
+    text: "",
+    pinyin: "",
+    meaning: "",
+  });
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState("");
   const [lookupError, setLookupError] = useState("");
   const lookupVersion = useRef(0);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -162,6 +202,8 @@ function Studio({
   const [answerBusy, setAnswerBusy] = useState(false);
   const answerLock = useRef(false);
   const sessionId = useRef("");
+  const preferences = usePreferences(cloud, identity, signedIn);
+  const goalStats = useGoalProgress(preferences, library.words);
 
   async function load() {
     setLoadError("");
@@ -207,7 +249,8 @@ function Studio({
     return () => clearTimeout(timeout);
   }, [notice]);
   useEffect(() => {
-    if (!saveBank && library.banks[0]) setSaveBank(library.banks[0].id);
+    if (!library.banks.some((item) => item.id === saveBank))
+      setSaveBank(library.banks[0]?.id || "");
   }, [library.banks, saveBank]);
   const active = activeSegment(lesson.segments, seconds);
   useEffect(() => {
@@ -265,6 +308,8 @@ function Studio({
 
   function speak(text: string) {
     audio.current?.pause();
+    youtube.current?.pause();
+    setNotice("");
     if (!("speechSynthesis" in window)) {
       setNotice(
         "Speech playback is unavailable in this browser. Use the text prompt instead.",
@@ -288,15 +333,25 @@ function Studio({
     utterance.lang = "zh-TW";
     utterance.voice = voice;
     utterance.rate = 0.85;
-    utterance.onerror = () =>
+    utterance.onerror = (event) => {
+      // Starting another pronunciation (or leaving the view) cancels this one.
+      // Browsers report that expected interruption through the error callback.
+      if (event.error === "interrupted" || event.error === "canceled") return;
       setNotice(
         "Pronunciation audio could not play. Try again or use text review.",
       );
+    };
     window.speechSynthesis.speak(utterance);
   }
   function navigate(next: typeof view) {
+    if (next !== "listen") {
+      lookupVersion.current++;
+      setSelection(null);
+      setLookupBusy(false);
+    }
     setView(next);
     if (next !== "listen") audio.current?.pause();
+    if (next !== "listen") youtube.current?.pause();
     window.speechSynthesis?.cancel();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -316,14 +371,31 @@ function Studio({
     }
   }
   function seek(time: number) {
+    if (lesson.source === "youtube") {
+      youtube.current?.seek(time);
+      setSeconds(time);
+      return;
+    }
     if (audio.current) {
       audio.current.currentTime = time;
       setSeconds(time);
     }
   }
-  async function lookup(text: string, segment: Segment) {
+  async function lookup(
+    text: string,
+    segment: Pick<Segment, "text" | "start">,
+    anchor: LookupAnchor | null = null,
+  ) {
     if (!text.trim() || text.length > 300) {
-      setNotice("Select between 1 and 300 characters within a single line.");
+      setNotice(
+        "Select between 1 and 300 characters across consecutive lines.",
+      );
+      return;
+    }
+    if (segment.text.length > 1200) {
+      setNotice(
+        "Select fewer transcript lines so the context stays under 1,200 characters.",
+      );
       return;
     }
     const selected = {
@@ -332,8 +404,24 @@ function Studio({
       start: segment.start,
       lessonId: lesson.id,
     };
+    if (preferences.preferences.pauseOnLookup) {
+      audio.current?.pause();
+      youtube.current?.pause();
+    }
+    setFollow(false);
+    setLookupAnchor(
+      anchor
+        ? {
+            left: anchor.left,
+            top: anchor.top,
+            width: anchor.width,
+            height: anchor.height,
+          }
+        : null,
+    );
     setSelection(selected);
     setMeaning("");
+    setUsage({});
     setPronunciation(pinyin(selected.text));
     setLookupError("");
     const version = ++lookupVersion.current;
@@ -348,13 +436,16 @@ function Studio({
     }
     setLookupBusy(true);
     try {
-      const result = await api<{ meaning: string; pinyin: string }>(
-        "lookup",
-        selected,
-      );
+      const result = await api<
+        { meaning: string; pinyin: string } & VocabularyUsage
+      >("lookup", selected);
       if (version === lookupVersion.current) {
         setMeaning(result.meaning);
         setPronunciation(result.pinyin);
+        setUsage({
+          registers: result.registers || [],
+          domains: result.domains || [],
+        });
       }
     } catch (error) {
       if (version === lookupVersion.current) setLookupError(message(error));
@@ -362,21 +453,25 @@ function Studio({
       if (version === lookupVersion.current) setLookupBusy(false);
     }
   }
-  function capture(segment: Segment, element: HTMLElement) {
-    const selection = window.getSelection();
-    if (
-      !selection ||
-      selection.isCollapsed ||
-      !selection.anchorNode ||
-      !selection.focusNode
-    )
-      return;
-    if (
-      element.contains(selection.anchorNode) &&
-      element.contains(selection.focusNode)
-    ) {
-      void lookup(selection.toString(), segment);
-    }
+  function capture() {
+    if (!transcript.current) return;
+    const browserSelection = window.getSelection();
+    const selected = readTranscriptSelection(
+      transcript.current,
+      browserSelection,
+      lesson.segments,
+    );
+    if (selected)
+      void lookup(
+        selected.text,
+        {
+          text: selected.context,
+          start: selected.start,
+        },
+        browserSelection?.rangeCount
+          ? browserSelection.getRangeAt(0).getBoundingClientRect()
+          : null,
+      );
   }
   async function saveWord(event: FormEvent) {
     event.preventDefault();
@@ -385,6 +480,7 @@ function Studio({
     setLookupError("");
     try {
       const payload = wordSchema.parse({
+        ...usage,
         ...selection,
         meaning,
         pinyin: pronunciation,
@@ -407,7 +503,7 @@ function Studio({
         ...current,
         words: [word, ...current.words.filter((w) => w.id !== word.id)],
       }));
-      setSelection(null);
+      setSelection((current) => (current === selection ? null : current));
       setNotice(
         cloud
           ? "Phrase saved to your word bank."
@@ -417,6 +513,68 @@ function Studio({
       setLookupError(message(error));
     } finally {
       setSaving(false);
+    }
+  }
+  function editWord(word: Word) {
+    setEditing(word);
+    setEditDraft({
+      bankId: word.bankId,
+      text: word.text,
+      pinyin: word.pinyin,
+      meaning: word.meaning,
+      registers: word.registers || [],
+      domains: word.domains || [],
+    });
+    setEditError("");
+  }
+  async function saveEdits(event: FormEvent) {
+    event.preventDefault();
+    if (!editing || editBusy) return;
+    setEditBusy(true);
+    setEditError("");
+    try {
+      const changes = wordEditSchema.parse(editDraft);
+      let updated: Word;
+      if (cloud)
+        updated = await api<Word>(`words/${editing.id}`, changes, "PATCH");
+      else {
+        if (!library.banks.some((bank) => bank.id === changes.bankId))
+          throw new Error("Destination word bank not found.");
+        if (
+          library.words.some(
+            (word) =>
+              word.id !== editing.id &&
+              word.bankId === changes.bankId &&
+              word.text === changes.text &&
+              word.meaning === changes.meaning,
+          )
+        )
+          throw new Error(
+            "Another entry in this word bank already has that text and translation.",
+          );
+        updated = { ...editing, ...changes };
+      }
+      setLibrary((current) => ({
+        ...current,
+        words: current.words.map((word) =>
+          word.id === updated.id ? updated : word,
+        ),
+      }));
+      setCards((current) =>
+        current.map((word) => (word.id === updated.id ? updated : word)),
+      );
+      setEditing(null);
+      setNotice(
+        updated.bankId !== editing.bankId
+          ? `Saved phrase moved to ${library.banks.find((bank) => bank.id === updated.bankId)?.name || "the selected word bank"}.`
+          : cloud
+            ? "Saved phrase updated."
+            : "Saved phrase updated in this browser’s demo word bank.",
+      );
+    } catch (error) {
+      setEditError(message(error));
+    } finally {
+      setEditBusy(false);
     }
   }
   async function createBank(event: FormEvent) {
@@ -471,6 +629,38 @@ function Studio({
       setNotice(message(error));
     } finally {
       setDeleting(false);
+    }
+  }
+  async function importYoutube(event: FormEvent) {
+    event.preventDefault();
+    if (youtubeBusy) return;
+    setYoutubeError("");
+    setYoutubeBusy(true);
+    try {
+      youtubeId(youtubeUrl.trim());
+      const imported = await api<Lesson>("youtube", {
+        url: youtubeUrl.trim(),
+        title: youtubeTitle.trim(),
+      });
+      setLibrary((current) => ({
+        ...current,
+        lessons: [
+          imported,
+          ...current.lessons.filter((item) => item.id !== imported.id),
+        ],
+      }));
+      setYoutubeOpen(false);
+      setYoutubeUrl("");
+      setYoutubeTitle("");
+      setLesson(imported);
+      setSeconds(0);
+      setFollow(true);
+      setSelection(null);
+      navigate("listen");
+    } catch (error) {
+      setYoutubeError(message(error));
+    } finally {
+      setYoutubeBusy(false);
     }
   }
   async function beginUpload(event: FormEvent) {
@@ -616,9 +806,7 @@ function Studio({
     }
   }
   function download() {
-    const items = library.words.filter(
-      (w) => bank === "all" || w.bankId === bank,
-    );
+    const items = filtered;
     const link = document.createElement("a");
     const url = URL.createObjectURL(
       new Blob([exportBank(items)], { type: "text/plain;charset=utf-8" }),
@@ -631,7 +819,15 @@ function Studio({
   const filtered = library.words.filter(
     (w) =>
       (bank === "all" || w.bankId === bank) &&
-      `${w.text} ${w.pinyin} ${w.meaning}`
+      (registerFilter === "all" ||
+        (registerFilter === "unknown"
+          ? !w.registers?.length
+          : w.registers?.some((label) => label === registerFilter))) &&
+      (domainFilter === "all" ||
+        (domainFilter === "unknown"
+          ? !w.domains?.length
+          : w.domains?.some((label) => label === domainFilter))) &&
+      `${w.text} ${w.pinyin} ${w.meaning} ${usageText(w)}`
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
@@ -641,10 +837,21 @@ function Studio({
     { id: "learn" as const, label: "Learn", icon: Headphones },
     { id: "bank" as const, label: "Word banks", icon: BookOpen },
     { id: "review" as const, label: "Flashcards", icon: Layers },
+    { id: "custom" as const, label: "Lessons", icon: Sparkles },
+    { id: "goals" as const, label: "My goals", icon: Target },
   ];
 
   return (
     <div className="app-shell">
+      {preferences.preferences.backdrop && (
+        <div
+          className="workspace-backdrop"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `url(${JSON.stringify(preferences.preferences.backdrop.url)})`,
+          }}
+        />
+      )}
       <aside className="sidebar">
         <a
           href="#"
@@ -659,46 +866,51 @@ function Studio({
         </a>
         <p className="nav-label">YOUR WORKSPACE</p>
         <nav aria-label="Main navigation">
-          {nav.map((item) => (
-            <button
-              key={item.id}
-              className={cn(
-                "nav-item",
-                (view === item.id ||
-                  (view === "listen" && item.id === "learn")) &&
-                  "active",
-              )}
-              onClick={() => {
-                if (item.id === "review") {
-                  setReviewSettings(true);
-                } else navigate(item.id);
-              }}
-            >
-              <item.icon size={19} />
-              {item.label}
-              {item.id === "bank" && (
-                <span className="count-badge">{library.words.length}</span>
-              )}
-            </button>
-          ))}
+          {nav
+            .filter((item) => item.id !== "goals")
+            .map((item) => (
+              <button
+                key={item.id}
+                className={cn(
+                  "nav-item",
+                  (view === item.id ||
+                    (view === "listen" && item.id === "learn")) &&
+                    "active",
+                )}
+                onClick={() => {
+                  if (item.id === "review") {
+                    setReviewSettings(true);
+                  } else navigate(item.id);
+                }}
+              >
+                <item.icon size={19} />
+                {item.label}
+                {item.id === "bank" && (
+                  <span className="count-badge">{library.words.length}</span>
+                )}
+              </button>
+            ))}
         </nav>
-        <div className="sidebar-note">
-          <Leaf size={23} />
-          <h3>A little, often.</h3>
-          <p>
-            A phrase you hear today.
-            <br />A conversation tomorrow.
-          </p>
-          <div className="note-rule" />
-          <small>{library.reviews.length} review answers recorded</small>
+        <div className="sidebar-progress">
+          <GoalCard settings={preferences} stats={goalStats} />
+          <button
+            className={cn(
+              "nav-item sidebar-goals",
+              view === "goals" && "active",
+            )}
+            onClick={() => navigate("goals")}
+          >
+            <Target size={19} />
+            My goals
+          </button>
         </div>
         <div className="sidebar-bottom">
           <button className="help-button" onClick={() => setSetup(true)}>
-            <CircleHelp size={17} /> Workspace setup <ChevronRight size={15} />
+            <CircleHelp size={17} /> Help <ChevronRight size={15} />
           </button>
-          <div className="account">
-            {features.auth ? (
-              signedIn ? (
+          {(signedIn || !features.auth) && (
+            <div className="account">
+              {features.auth && signedIn ? (
                 <>
                   <UserButton />
                   <span>
@@ -706,25 +918,24 @@ function Studio({
                   </span>
                 </>
               ) : (
-                <SignInButton mode="modal">
-                  <Button variant="outline">Sign in to sync</Button>
-                </SignInButton>
-              )
-            ) : (
-              <>
-                <span className="demo-avatar">文</span>
-                <span>
-                  Demo workspace<small>Saved on this device</small>
-                </span>
-              </>
-            )}
-          </div>
+                <>
+                  <span className="demo-avatar">文</span>
+                  <span>
+                    Demo workspace<small>Saved on this device</small>
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </aside>
       <main>
-        <header className="topbar">
+        <header
+          className={cn("topbar", features.auth && !signedIn && "has-sign-in")}
+        >
           <span className="breadcrumb">
-            Your workspace <ChevronRight size={14} />{" "}
+            <span className="breadcrumb-parent">Your workspace</span>{" "}
+            <ChevronRight size={14} />{" "}
             <strong>
               {view === "learn"
                 ? "Learn"
@@ -732,10 +943,15 @@ function Studio({
                   ? "Listening studio"
                   : view === "bank"
                     ? "Word banks"
-                    : "Flashcards"}
+                    : view === "custom"
+                      ? "Lessons"
+                      : view === "goals"
+                        ? "My goals"
+                        : "Flashcards"}
             </strong>
           </span>
           <div className="topbar-right">
+            <Appearance settings={preferences} />
             <span className="language-pill">
               <span className="status-dot" /> Mandarin{" "}
               <span className="muted">繁體</span>
@@ -744,12 +960,22 @@ function Studio({
               {cloud ? <Cloud size={14} /> : <span className="tiny-dot" />}
               {cloud ? "Cloud workspace" : "Local demo"}
             </span>
+            {features.auth && !signedIn && (
+              <SignInButton mode="modal">
+                <Button className="topbar-sign-in">Sign in to sync</Button>
+              </SignInButton>
+            )}
           </div>
         </header>
         <div className="mobile-nav">
           {nav.map((item) => (
             <button
               key={item.id}
+              aria-current={
+                view === item.id || (view === "listen" && item.id === "learn")
+                  ? "page"
+                  : undefined
+              }
               onClick={() =>
                 item.id === "review"
                   ? setReviewSettings(true)
@@ -760,11 +986,6 @@ function Studio({
               {item.label}
             </button>
           ))}
-          {features.auth && !signedIn && (
-            <SignInButton mode="modal">
-              <button>Sign in</button>
-            </SignInButton>
-          )}
         </div>
         {loadError && (
           <div className="error-banner" role="alert">
@@ -784,704 +1005,993 @@ function Studio({
         {loaded && (
           <div className="page-content">
             {view === "learn" && (
-              <>
-                <div className="page-heading">
-                  <div>
-                    <p className="eyebrow">MAKE IT PART OF YOUR EVERYDAY</p>
-                    <h1>
-                      Real conversations.
-                      <br />
-                      <span>Words that stay.</span>
-                    </h1>
-                    <p className="subheading">
-                      Listen to Mandarin. Find your phrases. Make them yours.
-                    </p>
-                  </div>
-                  <div className="intro-graphic" aria-hidden="true">
-                    <span className="graphic-circle" />
-                    <span className="graphic-hanzi">聽</span>
-                    <span className="graphic-caption">tīng · to listen</span>
-                    <AudioLines className="graphic-wave" size={44} />
-                  </div>
+              <div className="page-heading">
+                <div>
+                  <h1>Learn</h1>
+                  <p className="subheading">
+                    Start with a video or audio file. Keep the words you want to
+                    use.
+                  </p>
                 </div>
-                <div className="source-grid">
-                  <article className="source-card">
-                    <div className="card-top">
-                      <span className="icon-tile">
-                        <Upload size={22} />
-                      </span>
-                      <span className="tag">YOUR AUDIO</span>
-                    </div>
-                    <h2>Bring a conversation.</h2>
-                    <p>
-                      A lecture, a voice note, a moment worth remembering.
-                      <br />
-                      Turn your recording into a personal lesson.
-                    </p>
-                    <button
-                      className="upload-zone"
-                      onClick={() => {
-                        if (!cloud || !features.upload) setSetup(true);
-                        else setUploadOpen(true);
-                      }}
-                    >
-                      <FileAudio size={23} />
-                      <span>
-                        <strong>Choose an audio file</strong>
-                        <small>MP3, WAV, M4A · up to 30 min · 50 MB</small>
-                      </span>
-                      <Plus size={20} />
-                    </button>
-                  </article>
-                  <article className="source-card sample-card">
-                    <div className="card-top">
-                      <span className="icon-tile warm">
-                        <Leaf size={22} />
-                      </span>
-                      <span className="tag">START HERE</span>
-                    </div>
-                    <h2>A cup of tea in Taipei.</h2>
-                    <p>
-                      Explore a short conversation and save your first phrase.
-                      <br />A simple way to get a feel for Convocab.
-                    </p>
-                    <div className="sample-card-bottom">
-                      <span className="sample-meta">
-                        6 lines <span>·</span> Text-only sample
-                      </span>
-                      <Button onClick={() => openLesson(sample)}>
-                        Explore sample <ArrowRight size={16} />
-                      </Button>
-                    </div>
-                  </article>
-                </div>
-                <div className="section-heading">
-                  <h2>
-                    Your listening library <span>{library.lessons.length}</span>
-                  </h2>
-                  <span className="muted small">
-                    Pick up where you left off
-                  </span>
-                </div>
-                {library.lessons.length ? (
-                  <div className="lesson-list">
-                    {library.lessons.map((item) => (
-                      <div className="lesson-row" key={item.id}>
-                        <button onClick={() => openLesson(item)}>
-                          <span className="lesson-thumb">
-                            <AudioLines size={23} />
-                          </span>
-                          <span>
-                            <strong>{item.title}</strong>
-                            <small>
-                              {timestamp(item.duration)} ·{" "}
-                              {item.status.replaceAll("_", " ")}
-                            </small>
-                          </span>
-                          <ArrowRight size={17} />
-                        </button>
-                        <button
-                          className="icon-button"
-                          aria-label={`Delete ${item.title}`}
-                          onClick={() =>
-                            setDeleteTarget({
-                              type: "lesson",
-                              id: item.id,
-                              title: item.title,
-                            })
-                          }
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="empty-library">
-                    <span className="empty-icon">
-                      <Headphones size={25} />
-                    </span>
-                    <div>
-                      <strong>
-                        Your next lesson starts with something you hear.
-                      </strong>
-                      <p>
-                        Upload your first recording, or explore the sample
-                        above.
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <div className="how-it-works">
-                  <div>
-                    <span>01</span>
-                    <strong>Listen in context</strong>
-                    <p>Follow a transcript at your own pace.</p>
-                  </div>
-                  <div>
-                    <span>02</span>
-                    <strong>Keep what matters</strong>
-                    <p>Select a phrase and save its meaning.</p>
-                  </div>
-                  <div>
-                    <span>03</span>
-                    <strong>Make it stick</strong>
-                    <p>Turn your own vocabulary into flashcards.</p>
-                  </div>
-                </div>
-              </>
+              </div>
             )}
+            <div
+              className={cn(
+                "workspace-columns",
+                (view === "learn" || view === "listen") && "has-library",
+              )}
+            >
+              <div className="workspace-primary">
+                {view === "custom" && (
+                  <CustomLessons
+                    cloud={cloud}
+                    canGenerate={features.lookup}
+                    library={library}
+                  />
+                )}
+                {view === "goals" && (
+                  <GoalsView settings={preferences} stats={goalStats} />
+                )}
+                {view === "learn" && (
+                  <>
+                    <div className="source-grid learn-sources">
+                      <article className="source-card">
+                        <div
+                          className="source-visual video-visual"
+                          aria-hidden="true"
+                        >
+                          <SourceIllustration kind="video" />
+                        </div>
+                        <h2>Watch a YouTube video</h2>
+                        <Button
+                          onClick={() => {
+                            if (!cloud) setSetup(true);
+                            else {
+                              setYoutubeError("");
+                              setYoutubeOpen(true);
+                            }
+                          }}
+                        >
+                          Import YouTube video <ArrowRight size={16} />
+                        </Button>
+                        <p>
+                          Follow Chinese captions and save useful expressions.
+                        </p>
+                        <small className="source-detail">
+                          <Captions size={14} />
+                          Existing Chinese captions required
+                        </small>
+                      </article>
+                      <article className="source-card">
+                        <div
+                          className="source-visual audio-visual"
+                          aria-hidden="true"
+                        >
+                          <SourceIllustration kind="audio" />
+                        </div>
+                        <h2>Review your own recording</h2>
+                        <Button
+                          onClick={() => {
+                            if (!cloud || !features.upload) setSetup(true);
+                            else setUploadOpen(true);
+                          }}
+                        >
+                          <Upload size={16} />
+                          Import audio recording
+                        </Button>
+                        <p>
+                          Turn a lecture or voice note into a transcript you can
+                          explore.
+                        </p>
+                        <small className="source-detail">
+                          MP3, WAV, M4A · up to 30 min · 50 MB
+                        </small>
+                      </article>
+                    </div>
+                  </>
+                )}
 
-            {view === "listen" && (
-              <>
-                <button className="back-link" onClick={() => navigate("learn")}>
-                  <ArrowLeft size={15} />
-                  Listening library
-                </button>
-                <div className="section-heading lesson-heading">
-                  <div>
-                    <p className="eyebrow">LISTENING STUDIO</p>
-                    <h1>{lesson.title}</h1>
-                  </div>
-                  <Button variant="outline" onClick={() => navigate("bank")}>
-                    <BookOpen size={16} />
-                    Word bank
-                  </Button>
-                </div>
-                {lesson.status !== "ready" ? (
-                  <div className="processing-panel">
-                    {["processing", "submitting"].includes(lesson.status) ? (
-                      <LoaderCircle className="spin" size={36} />
-                    ) : (
-                      <FileAudio size={36} />
-                    )}
-                    <h2>
-                      {lesson.status === "uploading"
-                        ? "Your recording is waiting"
-                        : lesson.status === "processing"
-                          ? "Finding the words in your audio…"
-                          : lesson.status === "submitting"
-                            ? "Starting your transcription…"
-                            : "This recording needs attention"}
-                    </h2>
-                    <p>
-                      {lesson.error ||
-                        (lesson.status === "uploading"
-                          ? "If the upload finished, start transcription below. Otherwise delete this lesson and upload the file again."
-                          : "You can leave this page. Processing continues, and its status updates when you return.")}
-                    </p>
-                    {lesson.status === "uploading" && (
-                      <Button onClick={() => void resumeStart()}>
-                        Start transcription
-                      </Button>
-                    )}
-                    <Button variant="ghost" onClick={() => navigate("learn")}>
-                      Back to library
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="studio-grid">
-                    <section className="player-panel">
-                      <div className="audio-art">
-                        <div className="orb">
-                          <span>語</span>
-                        </div>
-                        <div className="static-wave" aria-hidden="true">
-                          {Array.from({ length: 35 }, (_, i) => (
-                            <i
-                              key={i}
-                              style={{
-                                height: `${12 + Math.abs(Math.sin(i * 1.4)) * 45}px`,
-                              }}
-                            />
-                          ))}
-                        </div>
-                        <span className="art-label">
-                          MANDARIN, IN YOUR WORLD
-                        </span>
+                {view === "listen" && (
+                  <>
+                    <button
+                      className="back-link"
+                      onClick={() => navigate("learn")}
+                    >
+                      <ArrowLeft size={15} />
+                      Listening library
+                    </button>
+                    <div className="section-heading lesson-heading">
+                      <div>
+                        <p className="eyebrow">LISTENING STUDIO</p>
+                        <LessonTitle
+                          key={lesson.id}
+                          title={lesson.title}
+                          onSave={
+                            cloud && lesson.id !== "sample"
+                              ? async (title) => {
+                                  const updated = await api<Lesson>(
+                                    `lessons/${lesson.id}`,
+                                    { title },
+                                    "PATCH",
+                                  );
+                                  setLesson((current) =>
+                                    current.id === updated.id
+                                      ? { ...current, title: updated.title }
+                                      : current,
+                                  );
+                                  setLibrary((current) => ({
+                                    ...current,
+                                    lessons: current.lessons.map((item) =>
+                                      item.id === updated.id
+                                        ? { ...item, title: updated.title }
+                                        : item,
+                                    ),
+                                  }));
+                                }
+                              : undefined
+                          }
+                        />
                       </div>
-                      <div className="player-controls">
-                        {lesson.id === "sample" ? (
-                          <>
-                            <h3>A conversation at the tea shop</h3>
-                            <p className="muted">
-                              This is a text-only sample. Use a speaker button
-                              to hear a line with your device’s Mandarin voice.
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <audio
-                              ref={audio}
-                              controls
-                              preload="metadata"
-                              src={`/api/media/${lesson.id}`}
-                              onTimeUpdate={(event) =>
-                                setSeconds(event.currentTarget.currentTime)
-                              }
-                              onError={() =>
-                                setNotice(
-                                  "Audio could not load. Please check your connection or sign in again.",
-                                )
-                              }
-                            />
-                            <label className="speed-control">
-                              Playback speed
-                              <select
-                                value={speed}
-                                onChange={(e) => setSpeed(e.target.value)}
-                              >
-                                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((value) => (
-                                  <option key={value} value={value}>
-                                    {value}×
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </>
-                        )}
-                        <div className="listening-tip">
-                          <Sparkles size={18} />
-                          <p>
-                            <strong>Make a phrase yours.</strong>
-                            <br />
-                            Highlight characters in a line, or use its lookup
-                            button. Your translation stays open while you
-                            listen.
-                          </p>
-                        </div>
-                      </div>
-                    </section>
-                    <section className="transcript-panel">
-                      <div className="transcript-header">
-                        <h2>
-                          Transcript <span>繁體</span>
-                        </h2>
-                        <label className="switch-label">
-                          <input
-                            type="checkbox"
-                            checked={showPinyin}
-                            onChange={(e) => setShowPinyin(e.target.checked)}
-                          />
-                          Pinyin
-                        </label>
-                      </div>
-                      <div className="transcript-status">
-                        <span>
-                          {lesson.id === "sample"
-                            ? "Sample dialogue"
-                            : "Automatic transcript · may contain errors"}
-                        </span>
-                        {!follow && (
-                          <button onClick={() => setFollow(true)}>
-                            Follow audio
-                          </button>
-                        )}
-                      </div>
-                      <div
-                        className="transcript-lines"
-                        ref={transcript}
-                        onWheel={() => setFollow(false)}
-                        onTouchMove={() => setFollow(false)}
+                      <Button
+                        variant="outline"
+                        onClick={() => navigate("bank")}
                       >
-                        {lesson.segments.map((segment, index) => (
-                          <article
-                            key={segment.id}
-                            data-index={index}
-                            className={cn(
-                              "transcript-line",
-                              active === index &&
-                                lesson.id !== "sample" &&
-                                "is-current",
-                            )}
+                        <BookOpen size={16} />
+                        Word bank
+                      </Button>
+                    </div>
+                    {lesson.status !== "ready" ? (
+                      <div className="processing-panel">
+                        {["processing", "submitting"].includes(
+                          lesson.status,
+                        ) ? (
+                          <LoaderCircle className="spin" size={36} />
+                        ) : (
+                          <FileAudio size={36} />
+                        )}
+                        <h2>
+                          {lesson.source === "youtube"
+                            ? lesson.status === "processing"
+                              ? "Retrieving Chinese captions…"
+                              : "These captions need attention"
+                            : lesson.status === "uploading"
+                              ? "Your recording is waiting"
+                              : lesson.status === "processing"
+                                ? "Finding the words in your audio…"
+                                : lesson.status === "submitting"
+                                  ? "Starting your transcription…"
+                                  : "This recording needs attention"}
+                        </h2>
+                        <p>
+                          {lesson.error ||
+                            (lesson.source === "youtube"
+                              ? "Caption import usually takes less than a minute. If it was interrupted, import this link again."
+                              : lesson.status === "uploading"
+                                ? "If the upload finished, start transcription below. Otherwise delete this lesson and upload the file again."
+                                : "You can leave this page. Processing continues, and its status updates when you return.")}
+                        </p>
+                        {lesson.status === "uploading" && (
+                          <Button onClick={() => void resumeStart()}>
+                            Start transcription
+                          </Button>
+                        )}
+                        {lesson.source === "youtube" && (
+                          <Button
+                            onClick={() => {
+                              setYoutubeUrl(
+                                `https://www.youtube.com/watch?v=${lesson.youtubeId}`,
+                              );
+                              setYoutubeTitle(lesson.title);
+                              setYoutubeError("");
+                              setYoutubeOpen(true);
+                            }}
                           >
-                            <button
-                              className="timestamp"
-                              disabled={lesson.id === "sample"}
-                              onClick={() => seek(segment.start)}
-                              aria-label={`Seek to ${timestamp(segment.start)}`}
-                            >
-                              {timestamp(segment.start)}
-                            </button>
-                            <div className="segment-copy">
-                              {showPinyin && (
-                                <p className="segment-pinyin">
-                                  {segment.pinyin}
+                            Retry caption import
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          onClick={() => navigate("learn")}
+                        >
+                          Back to library
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="studio-grid">
+                        <section
+                          className={cn(
+                            "player-panel",
+                            lesson.source === "youtube" && "youtube-panel",
+                          )}
+                        >
+                          {lesson.source === "youtube" && lesson.youtubeId ? (
+                            <YouTubePlayer
+                              key={lesson.id}
+                              ref={youtube}
+                              videoId={lesson.youtubeId}
+                              onTime={setSeconds}
+                            />
+                          ) : lesson.id !== "sample" ? (
+                            <AudioVisualizer key={lesson.id} audioRef={audio} />
+                          ) : (
+                            <div className="audio-art">
+                              <div className="orb">
+                                <span>語</span>
+                              </div>
+                              <div className="static-wave" aria-hidden="true">
+                                {Array.from({ length: 35 }, (_, i) => (
+                                  <i
+                                    key={i}
+                                    style={{
+                                      height: `${12 + Math.abs(Math.sin(i * 1.4)) * 45}px`,
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                              <span className="art-label">
+                                MANDARIN, IN YOUR WORLD
+                              </span>
+                            </div>
+                          )}
+                          <div className="player-controls">
+                            {lesson.source === "youtube" ? (
+                              <p className="muted">
+                                Use the video controls for playback and speed.
+                                Click a transcript timestamp to jump to that
+                                phrase.
+                              </p>
+                            ) : lesson.id === "sample" ? (
+                              <>
+                                <h3>A conversation at the tea shop</h3>
+                                <p className="muted">
+                                  This is a text-only sample. Use a speaker
+                                  button to hear a line with your device’s
+                                  Mandarin voice.
                                 </p>
-                              )}
-                              <p
-                                className="segment-text"
-                                lang="zh-Hant"
-                                onMouseUp={(e) =>
-                                  capture(segment, e.currentTarget)
-                                }
-                                onTouchEnd={(e) =>
-                                  capture(segment, e.currentTarget)
-                                }
-                              >
-                                {segment.text}
+                              </>
+                            ) : (
+                              <>
+                                <audio
+                                  key={lesson.id}
+                                  ref={audio}
+                                  controls
+                                  preload="metadata"
+                                  src={`/api/media/${lesson.id}`}
+                                  onLoadedMetadata={(event) => {
+                                    event.currentTarget.playbackRate =
+                                      Number(speed);
+                                  }}
+                                  onTimeUpdate={(event) =>
+                                    setSeconds(event.currentTarget.currentTime)
+                                  }
+                                  onError={() =>
+                                    setNotice(
+                                      "Audio could not load. Please check your connection or sign in again.",
+                                    )
+                                  }
+                                />
+                                <label className="speed-control">
+                                  Playback speed
+                                  <select
+                                    value={speed}
+                                    onChange={(e) => setSpeed(e.target.value)}
+                                  >
+                                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map(
+                                      (value) => (
+                                        <option key={value} value={value}>
+                                          {value}×
+                                        </option>
+                                      ),
+                                    )}
+                                  </select>
+                                </label>
+                              </>
+                            )}
+                            {lesson.id !== "sample" && (
+                              <div className="playback-lookup-setting">
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    checked={
+                                      preferences.preferences.pauseOnLookup
+                                    }
+                                    disabled={
+                                      !preferences.ready || preferences.saving
+                                    }
+                                    onChange={async (event) => {
+                                      try {
+                                        await preferences.save({
+                                          pauseOnLookup: event.target.checked,
+                                        });
+                                      } catch (error) {
+                                        setNotice(message(error));
+                                      }
+                                    }}
+                                  />
+                                  Pause playback when selecting text
+                                </label>
+                                <p>
+                                  Turn off to keep listening while you translate
+                                  and save.
+                                </p>
+                              </div>
+                            )}
+                            <div className="listening-tip">
+                              <Sparkles size={18} />
+                              <p>
+                                <strong>Translate and save.</strong>
+                                <br />
+                                Highlight words across lines, or use a line's
+                                lookup button. Your translation stays open while
+                                you listen.
                               </p>
                             </div>
-                            <div className="segment-actions">
-                              <button
-                                aria-label={`Look up line ${index + 1}`}
-                                title="Look up this line"
-                                onClick={() =>
-                                  void lookup(segment.text, segment)
+                          </div>
+                        </section>
+                        <section className="transcript-panel">
+                          <div className="transcript-header">
+                            <h2>
+                              Transcript <span>繁體</span>
+                            </h2>
+                            <label className="switch-label">
+                              <input
+                                type="checkbox"
+                                checked={showPinyin}
+                                onChange={(e) =>
+                                  setShowPinyin(e.target.checked)
                                 }
+                              />
+                              Pinyin
+                            </label>
+                          </div>
+                          <div className="transcript-status">
+                            <span>
+                              {lesson.id === "sample"
+                                ? "Sample dialogue"
+                                : lesson.source === "youtube"
+                                  ? "Imported Chinese captions · may contain errors"
+                                  : "Automatic transcript · may contain errors"}
+                            </span>
+                            {!follow && (
+                              <button onClick={() => setFollow(true)}>
+                                Follow audio
+                              </button>
+                            )}
+                          </div>
+                          <div
+                            className="transcript-lines"
+                            ref={transcript}
+                            onMouseUp={capture}
+                            onTouchEnd={capture}
+                            onWheel={() => setFollow(false)}
+                            onTouchMove={() => setFollow(false)}
+                          >
+                            {lesson.segments.map((segment, index) => (
+                              <article
+                                key={segment.id}
+                                data-index={index}
+                                className={cn(
+                                  "transcript-line",
+                                  active === index &&
+                                    lesson.id !== "sample" &&
+                                    "is-current",
+                                )}
                               >
-                                <Plus size={17} />
+                                <button
+                                  className="timestamp"
+                                  disabled={lesson.id === "sample"}
+                                  onClick={() => seek(segment.start)}
+                                  aria-label={`Seek to ${timestamp(segment.start)}`}
+                                >
+                                  {timestamp(segment.start)}
+                                </button>
+                                <TranscriptCopy
+                                  text={segment.text}
+                                  pronunciation={segment.pinyin}
+                                  showPinyin={showPinyin}
+                                />
+                                <div className="segment-actions">
+                                  <button
+                                    aria-label={`Look up line ${index + 1}`}
+                                    title="Look up this line"
+                                    onClick={(event) =>
+                                      void lookup(
+                                        segment.text,
+                                        segment,
+                                        event.currentTarget
+                                          .closest(".transcript-line")
+                                          ?.querySelector(".segment-text")
+                                          ?.getBoundingClientRect() ?? null,
+                                      )
+                                    }
+                                  >
+                                    <Plus size={17} />
+                                  </button>
+                                  <button
+                                    aria-label={`Read line ${index + 1}`}
+                                    title="Read this line"
+                                    onClick={() => speak(segment.text)}
+                                  >
+                                    <Volume2 size={16} />
+                                  </button>
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+                          <div className="transcript-footer">
+                            <span className="tiny-dot" />
+                            Select a word, a phrase, or a whole sentence.
+                          </div>
+                        </section>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {view === "bank" && (
+                  <>
+                    <div className="page-heading smaller">
+                      <div>
+                        <p className="eyebrow">YOUR PERSONAL VOCABULARY</p>
+                        <h1>Word banks</h1>
+                        <p className="subheading">
+                          Manage saved words, translations, and usage labels.
+                        </p>
+                      </div>
+                      <Button
+                        disabled={!library.words.length}
+                        onClick={() => setReviewSettings(true)}
+                      >
+                        <Layers size={17} />
+                        Practice flashcards
+                      </Button>
+                    </div>
+                    <div className="bank-toolbar">
+                      <div className="search-field">
+                        <Search size={17} />
+                        <input
+                          aria-label="Search saved phrases"
+                          placeholder="Search characters, pinyin, or meaning"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                        />
+                      </div>
+                      <select
+                        aria-label="Filter by word bank"
+                        value={bank}
+                        onChange={(e) => setBank(e.target.value)}
+                      >
+                        <option value="all">All word banks</option>
+                        {library.banks.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="outline"
+                        onClick={() => setNewBank(true)}
+                      >
+                        <Plus size={16} />
+                        New bank
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={!filtered.length}
+                        onClick={download}
+                      >
+                        <Download size={16} />
+                        Export
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => navigate("custom")}
+                      >
+                        <Sparkles size={16} />
+                        Lessons
+                      </Button>
+                    </div>
+                    <div className="usage-filters">
+                      <UsageLabelGenerator
+                        words={filtered}
+                        enabled={cloud && features.lookup}
+                        onSaved={(words) =>
+                          setLibrary((old) => ({
+                            ...old,
+                            words: old.words.map(
+                              (word) =>
+                                words.find(
+                                  (updated) => updated.id === word.id,
+                                ) || word,
+                            ),
+                          }))
+                        }
+                      />
+                      <label>
+                        Register
+                        <select
+                          value={registerFilter}
+                          onChange={(e) => setRegisterFilter(e.target.value)}
+                        >
+                          <option value="all">All registers</option>
+                          <option value="unknown">Unknown / unlabeled</option>
+                          {registers.map((key) => (
+                            <option key={key} value={key}>
+                              {usageNames[key]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Domain
+                        <select
+                          value={domainFilter}
+                          onChange={(e) => setDomainFilter(e.target.value)}
+                        >
+                          <option value="all">All domains</option>
+                          <option value="unknown">Unknown / unlabeled</option>
+                          {domains.map((key) => (
+                            <option key={key} value={key}>
+                              {usageNames[key]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <p className="muted small">
+                      {filtered.length} saved{" "}
+                      {filtered.length === 1 ? "phrase" : "phrases"}
+                      {!cloud && " · stored only in this browser"}
+                    </p>
+                    {!filtered.length ? (
+                      <div className="empty-state">
+                        <BookOpen size={35} />
+                        <h2>
+                          {library.words.length
+                            ? "No matching phrases"
+                            : "No saved vocabulary yet"}
+                        </h2>
+                        <p>
+                          {library.words.length
+                            ? "Try another search or word bank."
+                            : "Explore a transcript and save a phrase. You’ll find its meaning and original context here."}
+                        </p>
+                        <Button onClick={() => openLesson(sample)}>
+                          Explore sample <ArrowRight size={16} />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="word-list">
+                        {filtered.map((word) => (
+                          <article className="word-row" key={word.id}>
+                            <button
+                              className="speaker"
+                              aria-label={`Pronounce ${word.text}`}
+                              onClick={() => speak(word.text)}
+                            >
+                              <Volume2 size={19} />
+                            </button>
+                            <div className="word-main">
+                              <small>{word.pinyin}</small>
+                              <h3 lang="zh-Hant">{word.text}</h3>
+                              <p className="word-context" lang="zh-Hant">
+                                {word.context}
+                              </p>
+                            </div>
+                            <div className="word-meaning">
+                              <p>{word.meaning}</p>
+                              <VocabularyUsageTags value={word} />
+                              <span className="bank-tag">
+                                {
+                                  library.banks.find(
+                                    (b) => b.id === word.bankId,
+                                  )?.name
+                                }
+                              </span>
+                            </div>
+                            <div className="word-actions">
+                              <button
+                                className="icon-button"
+                                aria-label={`Edit ${word.text}`}
+                                title="Edit saved phrase"
+                                onClick={() => editWord(word)}
+                              >
+                                <Pencil size={16} />
                               </button>
                               <button
-                                aria-label={`Read line ${index + 1}`}
-                                title="Read this line"
-                                onClick={() => speak(segment.text)}
+                                className="icon-button"
+                                aria-label={`Delete ${word.text}`}
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    type: "word",
+                                    id: word.id,
+                                    title: word.text,
+                                  })
+                                }
                               >
-                                <Volume2 size={16} />
+                                <Trash2 size={16} />
                               </button>
                             </div>
                           </article>
                         ))}
                       </div>
-                      <div className="transcript-footer">
-                        <span className="tiny-dot" />
-                        Select a word, a phrase, or a whole sentence.
-                      </div>
-                    </section>
-                  </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
 
-            {view === "bank" && (
-              <>
-                <div className="page-heading smaller">
-                  <div>
-                    <p className="eyebrow">YOUR PERSONAL VOCABULARY</p>
-                    <h1>Words with a story.</h1>
-                    <p className="subheading">
-                      Every phrase comes from something you chose to hear.
-                    </p>
-                  </div>
-                  <Button
-                    disabled={!library.words.length}
-                    onClick={() => setReviewSettings(true)}
-                  >
-                    <Layers size={17} />
-                    Practice flashcards
-                  </Button>
-                </div>
-                <div className="bank-toolbar">
-                  <div className="search-field">
-                    <Search size={17} />
-                    <input
-                      aria-label="Search saved phrases"
-                      placeholder="Search characters, pinyin, or meaning"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </div>
-                  <select
-                    aria-label="Filter by word bank"
-                    value={bank}
-                    onChange={(e) => setBank(e.target.value)}
-                  >
-                    <option value="all">All word banks</option>
-                    {library.banks.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                  <Button variant="outline" onClick={() => setNewBank(true)}>
-                    <Plus size={16} />
-                    New bank
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    disabled={!filtered.length}
-                    onClick={download}
-                  >
-                    <Download size={16} />
-                    Export
-                  </Button>
-                </div>
-                <p className="muted small">
-                  {filtered.length} saved{" "}
-                  {filtered.length === 1 ? "phrase" : "phrases"}
-                  {!cloud && " · stored only in this browser"}
-                </p>
-                {!filtered.length ? (
-                  <div className="empty-state">
-                    <BookOpen size={35} />
-                    <h2>
-                      {library.words.length
-                        ? "No matching phrases"
-                        : "A word bank that sounds like you."}
-                    </h2>
-                    <p>
-                      {library.words.length
-                        ? "Try another search or word bank."
-                        : "Explore a transcript and save a phrase. You’ll find its meaning and original context here."}
-                    </p>
-                    <Button onClick={() => openLesson(sample)}>
-                      Explore sample <ArrowRight size={16} />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="word-list">
-                    {filtered.map((word) => (
-                      <article className="word-row" key={word.id}>
-                        <button
-                          className="speaker"
-                          aria-label={`Pronounce ${word.text}`}
-                          onClick={() => speak(word.text)}
-                        >
-                          <Volume2 size={19} />
-                        </button>
-                        <div className="word-main">
-                          <small>{word.pinyin}</small>
-                          <h3 lang="zh-Hant">{word.text}</h3>
-                          <p className="word-context" lang="zh-Hant">
-                            {word.context}
-                          </p>
+                {view === "review" && (
+                  <>
+                    <div className="page-heading smaller">
+                      <div>
+                        <p className="eyebrow">
+                          A LITTLE PRACTICE GOES A LONG WAY
+                        </p>
+                        <h1>Flashcards</h1>
+                        <p className="subheading">
+                          Recall the meaning. Then turn the card.
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        onClick={() => setReviewSettings(true)}
+                      >
+                        New session
+                      </Button>
+                    </div>
+                    {complete ? (
+                      <div className="review-summary">
+                        <span className="summary-icon">
+                          <Check size={32} />
+                        </span>
+                        <p className="eyebrow">SESSION COMPLETE</p>
+                        <h2>Practice complete</h2>
+                        <p>
+                          You marked{" "}
+                          <strong>
+                            {results.filter(Boolean).length} of {results.length}
+                          </strong>{" "}
+                          phrases correct.
+                        </p>
+                        <div className="summary-stats">
+                          <div>
+                            <strong>{results.filter(Boolean).length}</strong>
+                            <span>Remembered</span>
+                          </div>
+                          <div>
+                            <strong>{results.filter((r) => !r).length}</strong>
+                            <span>To revisit</span>
+                          </div>
                         </div>
-                        <div className="word-meaning">
-                          <p>{word.meaning}</p>
-                          <span className="bank-tag">
-                            {
-                              library.banks.find((b) => b.id === word.bankId)
-                                ?.name
-                            }
+                        <div className="button-row">
+                          <Button
+                            variant="outline"
+                            onClick={() => navigate("bank")}
+                          >
+                            Back to word banks
+                          </Button>
+                          {results.some((r) => !r) && (
+                            <Button
+                              onClick={() => {
+                                setCards(cards.filter((_, i) => !results[i]));
+                                setCardIndex(0);
+                                setResults([]);
+                                setRevealed(false);
+                                sessionId.current = crypto.randomUUID();
+                              }}
+                            >
+                              Retry missed phrases
+                            </Button>
+                          )}
+                        </div>
+                        <small className="muted">
+                          Self-assessment saved{" "}
+                          {cloud ? "to your account" : "in this browser"}.
+                        </small>
+                      </div>
+                    ) : current ? (
+                      <div className="flashcard-wrap">
+                        <div className="flashcard-meta">
+                          <span>YOUR SAVED PHRASES</span>
+                          <span>
+                            {cardIndex + 1} / {cards.length}
                           </span>
                         </div>
+                        <div className="review-progress">
+                          <i
+                            style={{
+                              width: `${(cardIndex / cards.length) * 100}%`,
+                            }}
+                          />
+                        </div>
                         <button
-                          className="icon-button"
-                          aria-label={`Delete ${word.text}`}
-                          onClick={() =>
-                            setDeleteTarget({
-                              type: "word",
-                              id: word.id,
-                              title: word.text,
-                            })
+                          className={cn("flashcard", revealed && "revealed")}
+                          onClick={() => setRevealed((value) => !value)}
+                          aria-label={
+                            revealed ? "Hide translation" : "Reveal translation"
                           }
                         >
-                          <Trash2 size={16} />
-                        </button>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-
-            {view === "review" && (
-              <>
-                <div className="page-heading smaller">
-                  <div>
-                    <p className="eyebrow">A LITTLE PRACTICE GOES A LONG WAY</p>
-                    <h1>Let it come back to you.</h1>
-                    <p className="subheading">
-                      Recall the meaning. Then turn the card.
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => setReviewSettings(true)}
-                  >
-                    New session
-                  </Button>
-                </div>
-                {complete ? (
-                  <div className="review-summary">
-                    <span className="summary-icon">
-                      <Check size={32} />
-                    </span>
-                    <p className="eyebrow">SESSION COMPLETE</p>
-                    <h2>A little more familiar.</h2>
-                    <p>
-                      You marked{" "}
-                      <strong>
-                        {results.filter(Boolean).length} of {results.length}
-                      </strong>{" "}
-                      phrases correct.
-                    </p>
-                    <div className="summary-stats">
-                      <div>
-                        <strong>{results.filter(Boolean).length}</strong>
-                        <span>Remembered</span>
-                      </div>
-                      <div>
-                        <strong>{results.filter((r) => !r).length}</strong>
-                        <span>To revisit</span>
-                      </div>
-                    </div>
-                    <div className="button-row">
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("bank")}
-                      >
-                        Back to word banks
-                      </Button>
-                      {results.some((r) => !r) && (
-                        <Button
-                          onClick={() => {
-                            setCards(cards.filter((_, i) => !results[i]));
-                            setCardIndex(0);
-                            setResults([]);
-                            setRevealed(false);
-                            sessionId.current = crypto.randomUUID();
-                          }}
-                        >
-                          Retry missed phrases
-                        </Button>
-                      )}
-                    </div>
-                    <small className="muted">
-                      Self-assessment saved{" "}
-                      {cloud ? "to your account" : "in this browser"}.
-                    </small>
-                  </div>
-                ) : current ? (
-                  <div className="flashcard-wrap">
-                    <div className="flashcard-meta">
-                      <span>YOUR SAVED PHRASES</span>
-                      <span>
-                        {cardIndex + 1} / {cards.length}
-                      </span>
-                    </div>
-                    <div className="review-progress">
-                      <i
-                        style={{
-                          width: `${(cardIndex / cards.length) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <button
-                      className={cn("flashcard", revealed && "revealed")}
-                      onClick={() => setRevealed((value) => !value)}
-                      aria-label={
-                        revealed ? "Hide translation" : "Reveal translation"
-                      }
-                    >
-                      <span className="card-label">
-                        {revealed ? "THE MEANING" : "CAN YOU REMEMBER?"}
-                      </span>
-                      {revealed ? (
-                        <>
-                          <h2>{current.meaning}</h2>
-                          <p className="card-context">{current.context}</p>
-                        </>
-                      ) : (
-                        <>
-                          {promptPinyin && (
-                            <p className="card-pinyin">{current.pinyin}</p>
-                          )}
-                          {promptChars && (
-                            <h2 className="card-hanzi" lang="zh-Hant">
-                              {current.text}
-                            </h2>
-                          )}
-                          {!promptChars && !promptPinyin && (
+                          <span className="card-label">
+                            {revealed ? "THE MEANING" : "CAN YOU REMEMBER?"}
+                          </span>
+                          {revealed ? (
                             <>
-                              <Headphones size={48} />
-                              <p>Listen, then recall the meaning.</p>
+                              <h2>{current.meaning}</h2>
+                              <p className="card-context">{current.context}</p>
+                            </>
+                          ) : (
+                            <>
+                              {promptPinyin && (
+                                <p className="card-pinyin">{current.pinyin}</p>
+                              )}
+                              {promptChars && (
+                                <h2 className="card-hanzi" lang="zh-Hant">
+                                  {current.text}
+                                </h2>
+                              )}
+                              {!promptChars && !promptPinyin && (
+                                <>
+                                  <Headphones size={48} />
+                                  <p>Listen, then recall the meaning.</p>
+                                </>
+                              )}
                             </>
                           )}
-                        </>
-                      )}
-                      <span className="tap-hint">
-                        {revealed ? "Click to hide" : "Click to reveal"}
-                      </span>
-                    </button>
-                    <div className="review-actions">
-                      <Button
-                        variant="outline"
-                        disabled={!revealed || answerBusy}
-                        onClick={() => void answer(false)}
-                      >
-                        <X size={18} />
-                        Still learning
-                      </Button>
-                      <button
-                        className="speaker"
-                        aria-label="Hear flashcard"
-                        onClick={() => speak(current.text)}
-                      >
-                        <Volume2 size={20} />
-                      </button>
-                      <Button
-                        disabled={!revealed || answerBusy}
-                        onClick={() => void answer(true)}
-                      >
-                        <Check size={18} />
-                        Remembered
-                      </Button>
-                    </div>
-                    <p className="center muted small">
-                      {answerBusy
-                        ? "Saving your answer…"
-                        : "Take your time. Recognition comes with repetition."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="empty-state">
-                    <Layers size={32} />
-                    <h2>Your next practice starts here.</h2>
-                    <Button onClick={() => setReviewSettings(true)}>
-                      Choose your cards
-                    </Button>
-                  </div>
+                          <span className="tap-hint">
+                            {revealed ? "Click to hide" : "Click to reveal"}
+                          </span>
+                        </button>
+                        <div className="review-actions">
+                          <Button
+                            variant="outline"
+                            disabled={!revealed || answerBusy}
+                            onClick={() => void answer(false)}
+                          >
+                            <X size={18} />
+                            Still learning
+                          </Button>
+                          <button
+                            className="speaker"
+                            aria-label="Hear flashcard"
+                            onClick={() => speak(current.text)}
+                          >
+                            <Volume2 size={20} />
+                          </button>
+                          <Button
+                            disabled={!revealed || answerBusy}
+                            onClick={() => void answer(true)}
+                          >
+                            <Check size={18} />
+                            Remembered
+                          </Button>
+                        </div>
+                        <p className="center muted small">
+                          {answerBusy
+                            ? "Saving your answer…"
+                            : "Take your time. Recognition comes with repetition."}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="empty-state">
+                        <Layers size={32} />
+                        <h2>Start a review</h2>
+                        <Button onClick={() => setReviewSettings(true)}>
+                          Choose your cards
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
+              </div>
+              {(view === "learn" || view === "listen") && (
+                <div className="workspace-library">
+                  <ListeningLibrary
+                    lessons={library.lessons}
+                    activeId={view === "listen" ? lesson.id : undefined}
+                    onOpen={(item) => void openLesson(item)}
+                    onDelete={(item) =>
+                      setDeleteTarget({
+                        type: "lesson",
+                        id: item.id,
+                        title: item.title,
+                      })
+                    }
+                  />
+                  {view === "learn" && (
+                    <article className="learn-sample">
+                      <Sparkles size={20} aria-hidden="true" />
+                      <div>
+                        <h2>Practice your saved vocabulary</h2>
+                        <p>Create a lesson from 5–10 words or phrases.</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        onClick={() => navigate("custom")}
+                      >
+                        Create a lesson <ArrowRight size={16} />
+                      </Button>
+                    </article>
+                  )}
+                </div>
+              )}
+            </div>
             <footer className="page-footer">
-              <span>
-                convocab<span className="brand-dot">.</span>
-              </span>
-              <p>Built around the language you actually hear.</p>
-              <button onClick={() => setSetup(true)}>
-                {cloud ? "Workspace details" : "About this demo"}
-                <ArrowRight size={13} />
-              </button>
+              <div className="footer-brand-row">
+                <span>
+                  convocab<span className="brand-dot">.</span>
+                </span>
+                <p>Built around the language you actually hear.</p>
+                <button onClick={() => setSetup(true)}>
+                  Help
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+              <div className="footer-guide">
+                <div>
+                  <span>01</span>
+                  <strong>Listen in context</strong>
+                  <p>Follow a transcript at your own pace.</p>
+                </div>
+                <div>
+                  <span>02</span>
+                  <strong>Keep what matters</strong>
+                  <p>Select a phrase and save its meaning.</p>
+                </div>
+                <div>
+                  <span>03</span>
+                  <strong>Make it stick</strong>
+                  <p>Turn your own vocabulary into flashcards.</p>
+                </div>
+              </div>
             </footer>
           </div>
         )}
       </main>
+      <GoalOnboarding settings={preferences} />
       <Dialog
-        open={!!selection}
+        open={!!editing}
         onOpenChange={(open) => {
-          if (!open) {
-            lookupVersion.current++;
-            setLookupBusy(false);
-            setSelection(null);
-          }
+          if (!open && !editBusy) setEditing(null);
         }}
-        title="Make this phrase yours"
-        description="Keep the meaning and the moment together."
+        title="Edit saved phrase"
+        description="Update this phrase or move it to another word bank."
       >
-        <form onSubmit={saveWord} className="form-stack">
-          <div className="selected-phrase">
-            <p lang="zh-Hant">{selection?.text}</p>
-            <button
-              type="button"
-              className="speaker"
-              aria-label="Hear selected phrase"
-              onClick={() => selection && speak(selection.text)}
-            >
-              <Volume2 size={20} />
-            </button>
-          </div>
+        <form onSubmit={saveEdits} className="form-stack">
           <label>
-            Pinyin
-            <input
-              value={pronunciation}
-              onChange={(e) => setPronunciation(e.target.value)}
+            Word bank
+            <select
+              aria-label="Word bank"
+              value={editDraft.bankId}
+              onChange={(event) =>
+                setEditDraft((draft) => ({
+                  ...draft,
+                  bankId: event.target.value,
+                }))
+              }
               required
-              maxLength={2000}
+              disabled={editBusy}
+            >
+              {library.banks.map((bank) => (
+                <option key={bank.id} value={bank.id}>
+                  {bank.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Chinese text
+            <textarea
+              lang="zh-Hant"
+              value={editDraft.text}
+              onChange={(event) =>
+                setEditDraft((draft) => ({
+                  ...draft,
+                  text: event.target.value,
+                }))
+              }
+              required
+              maxLength={300}
+              disabled={editBusy}
             />
           </label>
           <label>
+            Pinyin
+            <input
+              value={editDraft.pinyin}
+              onChange={(event) =>
+                setEditDraft((draft) => ({
+                  ...draft,
+                  pinyin: event.target.value,
+                }))
+              }
+              required
+              maxLength={2000}
+              disabled={editBusy}
+            />
+          </label>
+          <label>
+            English meaning
+            <textarea
+              value={editDraft.meaning}
+              onChange={(event) =>
+                setEditDraft((draft) => ({
+                  ...draft,
+                  meaning: event.target.value,
+                }))
+              }
+              required
+              maxLength={2000}
+              disabled={editBusy}
+            />
+          </label>
+          <VocabularyUsageEditor
+            value={editDraft}
+            disabled={editBusy}
+            onChange={(labels) =>
+              setEditDraft((draft) => ({ ...draft, ...labels }))
+            }
+          />
+          <div className="small muted">
+            Original transcript context
+            <p lang="zh-Hant">{editing?.context}</p>
+          </div>
+          {editError && (
+            <p className="inline-error" role="alert">
+              {editError}
+            </p>
+          )}
+          <div className="edit-actions">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={editBusy}
+              onClick={() => setEditing(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={editBusy}>
+              {editBusy ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+      <LookupPanel
+        identity={identity}
+        open={!!selection}
+        anchor={lookupAnchor}
+        onClose={() => {
+          lookupVersion.current++;
+          setLookupBusy(false);
+          setSelection(null);
+        }}
+      >
+        <form onSubmit={saveWord} className="form-stack">
+          <div className="lookup-copy-fields">
+            <div className="selected-phrase">
+              <TranscriptCopy
+                text={selection?.text ?? ""}
+                pronunciation={pronunciation}
+              />
+              <button
+                type="button"
+                className="speaker"
+                aria-label="Hear selected phrase"
+                onClick={() => selection && speak(selection.text)}
+              >
+                <Volume2 size={20} />
+              </button>
+            </div>
+            <details className="lookup-pronunciation-editor">
+              <summary>Edit pinyin</summary>
+              <textarea
+                aria-label="Pinyin"
+                value={pronunciation}
+                onChange={(event) => setPronunciation(event.target.value)}
+                maxLength={2000}
+                rows={2}
+              />
+            </details>
+          </div>
+          <label className="lookup-meaning-field">
             English meaning
             <textarea
               value={meaning}
@@ -1495,6 +2005,11 @@ function Studio({
               maxLength={2000}
             />
           </label>
+          <VocabularyUsageEditor
+            value={usage}
+            onChange={setUsage}
+            disabled={lookupBusy || saving}
+          />
           {lookupBusy && (
             <p className="muted small">
               <LoaderCircle className="inline spin" size={14} /> Looking up your
@@ -1506,39 +2021,47 @@ function Studio({
               {lookupError}
             </p>
           )}
-          <label>
-            Save to
-            <select
-              value={saveBank}
-              onChange={(e) => setSaveBank(e.target.value)}
+          <div className="lookup-save-row">
+            <label>
+              Save to
+              <select
+                aria-label="Save to"
+                value={saveBank}
+                onChange={(e) => setSaveBank(e.target.value)}
+              >
+                {library.banks.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              disabled={
+                saving ||
+                lookupBusy ||
+                !meaning.trim() ||
+                !pronunciation.trim() ||
+                !saveBank
+              }
             >
-              {library.banks.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="small muted">
-            Automatic meanings and pronunciation may need correction. You can
-            edit both before saving.
+              {saving ? (
+                <LoaderCircle className="spin" size={17} />
+              ) : (
+                <Plus size={17} />
+              )}
+              Save phrase
+            </Button>
+          </div>
+          <p className="small muted lookup-footnote">
+            Review the meaning and pinyin before saving.
           </p>
-          <Button
-            disabled={saving || lookupBusy || !meaning.trim() || !saveBank}
-          >
-            {saving ? (
-              <LoaderCircle className="spin" size={17} />
-            ) : (
-              <Plus size={17} />
-            )}
-            Save phrase
-          </Button>
         </form>
-      </Dialog>
+      </LookupPanel>
       <Dialog
         open={newBank}
         onOpenChange={setNewBank}
-        title="A place for your phrases"
+        title="New word bank"
         description="Organize by interest, situation, or whatever makes sense to you."
       >
         <form onSubmit={createBank} className="form-stack">
@@ -1555,6 +2078,59 @@ function Studio({
           </label>
           <Button disabled={creatingBank || !bankName.trim()}>
             Create word bank
+          </Button>
+        </form>
+      </Dialog>
+      <Dialog
+        open={youtubeOpen}
+        onOpenChange={(open) => {
+          if (!youtubeBusy) setYoutubeOpen(open);
+        }}
+        title="Import a YouTube video"
+        description="Bring existing Chinese captions into your listening library."
+      >
+        <form onSubmit={importYoutube} className="form-stack">
+          <label>
+            YouTube video URL
+            <input
+              type="url"
+              value={youtubeUrl}
+              onChange={(event) => setYoutubeUrl(event.target.value)}
+              placeholder="https://www.youtube.com/watch?v=…"
+              required
+              maxLength={500}
+              disabled={youtubeBusy}
+            />
+          </label>
+          <label>
+            Lesson title (optional)
+            <input
+              value={youtubeTitle}
+              onChange={(event) => setYoutubeTitle(event.target.value)}
+              maxLength={180}
+              disabled={youtubeBusy}
+            />
+          </label>
+          <p className="small muted">
+            Use a public video with Chinese captions. Captions may be uploaded
+            by the creator or generated by YouTube. Videos without accessible
+            captions cannot be imported. Selected text uses your normal
+            translation allowance.
+          </p>
+          {youtubeError && (
+            <p className="inline-error" role="alert">
+              {youtubeError}
+            </p>
+          )}
+          <Button disabled={youtubeBusy}>
+            {youtubeBusy ? (
+              <>
+                <LoaderCircle className="spin" size={16} />
+                Retrieving captions…
+              </>
+            ) : (
+              "Import captions"
+            )}
           </Button>
         </form>
       </Dialog>
@@ -1623,10 +2199,10 @@ function Studio({
         onOpenChange={(open) => {
           if (!open && !deleting) setDeleteTarget(null);
         }}
-        title={`Delete ${deleteTarget?.type === "lesson" ? "recording" : "phrase"}?`}
+        title={`Delete ${deleteTarget?.type === "lesson" ? "lesson" : "phrase"}?`}
         description={
           deleteTarget?.type === "lesson"
-            ? "Audio and its transcript will be removed from storage and the speech service. Saved vocabulary keeps its text context."
+            ? "This lesson and its stored transcript will be removed. Uploaded audio is also deleted from storage and the speech service; YouTube videos remain on YouTube. Saved vocabulary keeps its text context."
             : "This phrase will be removed from your word bank. Previous review results are retained."
         }
       >
@@ -1733,26 +2309,30 @@ function Studio({
       <Dialog
         open={setup}
         onOpenChange={setSetup}
-        title={cloud ? "Your connected workspace" : "Welcome to the local demo"}
+        title="Make the most of Convocab"
         description={
           cloud
-            ? "Your account owns its recordings and vocabulary."
+            ? "Your saved words and lessons follow you across devices."
             : "Explore the sample, save phrases, and practice flashcards. Demo vocabulary stays in this browser."
         }
       >
         <div className="setup-list">
           <p>
-            <span>Account and MongoDB</span>
-            <strong>{cloud ? "Connected" : "Not connected"}</strong>
+            <span>Saved words & lessons</span>
+            <strong>
+              {cloud ? "Synced to your account" : "Demo: this browser only"}
+            </strong>
           </p>
           <p>
-            <span>Private audio and transcription</span>
-            <strong>{features.upload ? "Configured" : "Setup needed"}</strong>
+            <span>Audio uploads</span>
+            <strong>
+              {features.upload && cloud ? "Available" : "Currently unavailable"}
+            </strong>
           </p>
           <p>
             <span>Contextual translation</span>
             <strong>
-              {features.lookup ? "Configured" : "Manual meanings available"}
+              {features.lookup && cloud ? "Available" : "Add meanings yourself"}
             </strong>
           </p>
         </div>
@@ -1760,12 +2340,13 @@ function Studio({
           <p className="muted">
             {features.auth && !signedIn
               ? "Sign in to open your cloud library. Demo vocabulary stays separate."
-              : "To enable your cloud workspace, follow the environment setup in the project README. No service keys are needed to try the sample."}
+              : "Try the sample to explore transcripts and save phrases. Demo entries stay in this browser."}
           </p>
         )}
         <p className="small muted">
-          This MVP focuses on uploaded audio. YouTube, live microphone capture,
-          and AI conversation practice are planned for later.
+          In a transcript, select a word or phrase to see its meaning and save
+          it. Use Word banks to edit your entries, Flashcards to review them,
+          and Lessons to practise 5–10 saved expressions in a new scene.
         </p>
         <Button
           onClick={() => {
