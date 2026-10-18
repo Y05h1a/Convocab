@@ -11,7 +11,7 @@ test("primary imports stay above the fold on desktop and mobile with the new def
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto("/");
+    await page.goto("/learn");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "studio");
     for (const name of ["Import YouTube video", "Import audio recording"]) {
       const button = page.getByRole("button", { name, exact: true });
@@ -47,7 +47,7 @@ test("signed-out visits start in Studio Red despite an old demo theme and allow 
       JSON.stringify({ theme: "jade" }),
     ),
   );
-  await page.goto("/");
+  await page.goto("/learn");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "studio");
   await page.getByRole("button", { name: "Choose appearance theme" }).click();
   await page.getByRole("button", { name: /Jade/ }).click();

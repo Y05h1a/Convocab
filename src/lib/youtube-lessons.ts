@@ -6,6 +6,7 @@ import { HttpError, limited } from "./http";
 import { youtubeId, youtubeImportSchema } from "./youtube";
 import { retrieveYouTubeCaptions } from "./youtube-captions";
 import { youtubeVideoTitle } from "./youtube-metadata";
+import { guestExpiry } from "./guest-limits";
 
 export async function importYouTubeLesson(userId: string, input: unknown) {
   const body = youtubeImportSchema.parse(input);
@@ -46,7 +47,13 @@ export async function importYouTubeLesson(userId: string, input: unknown) {
         ],
       },
       {
-        $setOnInsert: { _id: id, id, userId, createdAt: started.toISOString() },
+        $setOnInsert: {
+          _id: id,
+          id,
+          userId,
+          createdAt: started.toISOString(),
+          ...(guestExpiry(userId) ? { expiresAt: guestExpiry(userId) } : {}),
+        },
         $set: {
           source: "youtube",
           youtubeId: videoId,

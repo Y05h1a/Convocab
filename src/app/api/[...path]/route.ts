@@ -28,20 +28,44 @@ import { mediaToken } from "@/lib/media-token";
 import { sample } from "@/lib/sample";
 import { speech, transcriptResult, translate } from "@/lib/providers";
 import { importYouTubeLesson } from "@/lib/youtube-lessons";
+import { learningOwner, guestLimited } from "@/lib/guest";
+import {
+  isGuest,
+  guestExpiry,
+  GUEST_BYTES,
+  GUEST_SECONDS,
+} from "@/lib/guest-limits";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
 async function dispatch(request: Request, ctx: Context) {
-  const userId = await owner();
   const { path } = await ctx.params;
   const [resource, id, action] = path;
+  const userId = ["youtube", "lessons", "lookup", "guest-library"].includes(
+    resource,
+  )
+    ? await learningOwner(request)
+    : await owner();
+  const guest = isGuest(userId);
   if (request.method !== "GET") sameOrigin(request);
   const db = await collections();
-  if (resource === "youtube" && !id && request.method === "POST")
+  if (resource === "guest-library" && request.method === "GET") {
+    const lessons = await db.lessons
+      .find({ userId })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .toArray();
+    return Response.json(lessons.map(publicLesson), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+  if (resource === "youtube" && !id && request.method === "POST") {
+    await guestLimited(userId, "youtube");
     return Response.json(
       await importYouTubeLesson(userId, await jsonBody(request)),
     );
+  }
   if (resource === "library" && request.method === "GET") {
     const bankId = `default-${userId}`;
     await db.banks.updateOne(
@@ -91,6 +115,7 @@ async function dispatch(request: Request, ctx: Context) {
   if (resource === "lookup" && request.method === "POST") {
     const body = lookupSchema.parse(await jsonBody(request));
     await validateContext();
+    await guestLimited(userId, "lookups");
     await limited(userId, "lookups", 150);
     return Response.json(await translate(body.text, body.context));
     async function validateContext() {
@@ -192,9 +217,15 @@ async function dispatch(request: Request, ctx: Context) {
         "Audio uploads need the storage, speech, and public URL settings.",
       );
     const body = fileSchema.parse(await jsonBody(request));
+    if (guest && (body.size > GUEST_BYTES || body.duration > GUEST_SECONDS))
+      throw new HttpError(
+        400,
+        "Demo recordings must be no longer than 5 minutes and no larger than 10 MB.",
+      );
     const ext = extension(body.name);
     if (!ext) throw new HttpError(400, "Use MP3, WAV, or M4A audio.");
     await limited(userId, "uploads", 10);
+    await guestLimited(userId, "uploads");
     const lessonId = randomUUID();
     const doc = {
       _id: lessonId,
@@ -206,6 +237,7 @@ async function dispatch(request: Request, ctx: Context) {
       segments: [],
       createdAt: new Date().toISOString(),
       uploadPath: `audio/${userId}/${lessonId}.${ext}`,
+      ...(guest ? { expiresAt: guestExpiry(userId) } : {}),
     };
     await db.lessons.insertOne(doc);
     return Response.json({ ...publicLesson(doc), uploadPath: doc.uploadPath });
@@ -262,8 +294,13 @@ async function dispatch(request: Request, ctx: Context) {
       if (!features().upload)
         throw new HttpError(503, "Transcription is not configured.");
       const blob = await head(lesson.uploadPath);
-      if (blob.size > MAX_BYTES)
-        throw new HttpError(400, "Audio must be under 50 MB.");
+      if (blob.size > (guest ? GUEST_BYTES : MAX_BYTES))
+        throw new HttpError(
+          400,
+          guest
+            ? "Demo audio must be under 10 MB."
+            : "Audio must be under 50 MB.",
+        );
       const result = await get(lesson.uploadPath, { access: "private" });
       if (!result || result.statusCode !== 200)
         throw new HttpError(404, "Upload not found. Please upload again.");
@@ -281,10 +318,16 @@ async function dispatch(request: Request, ctx: Context) {
           "This audio could not be decoded. Try a different MP3, WAV, or M4A file.",
         );
       }
-      if (!duration || !Number.isFinite(duration) || duration > MAX_SECONDS)
+      if (
+        !duration ||
+        !Number.isFinite(duration) ||
+        duration > (guest ? GUEST_SECONDS : MAX_SECONDS)
+      )
         throw new HttpError(
           400,
-          "Audio must have a valid duration of no more than 30 minutes.",
+          guest
+            ? "Demo audio must have a valid duration of no more than 5 minutes."
+            : "Audio must have a valid duration of no more than 30 minutes.",
         );
       const claimed = await db.lessons.findOneAndUpdate(
         { id, userId, status: "uploading" },

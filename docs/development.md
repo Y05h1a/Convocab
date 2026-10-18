@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. No credentials are needed for the **labeled local demo**. Explore the tea-shop sample, save phrases, create word banks, and practice. Data is saved in this browser, not a shared database. The sample is text-only; it does not pretend to have recorded audio. Its full-line translations are authored fixtures. Device pronunciation requires an installed Mandarin voice.
+Open http://localhost:3000 for the introduction, then choose **Start learning → Continue without an account** to enter `/learn`. No credentials are needed for the sample demo: use **Help → Explore sample** to save phrases, create word banks, and practice. Demo vocabulary is saved in this browser. The sample is text-only; its full-line translations are authored fixtures. Device pronunciation requires an installed Mandarin voice.
+
+With the cloud services and `CRON_SECRET` configured, guests can use the actual YouTube import, recording upload/transcription, and translation flows. Recordings are capped at 5 minutes / 10 MB. Imported media and transcripts are temporarily stored under a signed anonymous session, expire when that 24-hour session ends, and are removed by daily cleanup. Vocabulary remains browser-only. See [guest setup, limits, and retention](deployment.md#enable-real-guest-imports). Live providers still consume the operator's credits. Username/password registration is enabled in Clerk settings, not implemented as a separate credential store.
 
 Copy `.env.example` to `.env.local` to enable cloud features. Never commit real credentials. Demo and signed-in libraries remain separate; demo words are not silently imported into an account.
 

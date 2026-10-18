@@ -14,7 +14,9 @@ import {
   type VocabularyUsage,
 } from "@/lib/vocabulary-labels";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { UserButton, useAuth } from "@clerk/nextjs";
+import { StartLearning } from "./start-learning";
+import { GUEST_BYTES, GUEST_SECONDS } from "@/lib/guest-limits";
 import { upload } from "@vercel/blob/client";
 import { pinyin } from "pinyin-pro";
 import {
@@ -116,6 +118,7 @@ export function Studio({
   identity: string;
 }) {
   const cloud = features.cloud && signedIn;
+  const online = cloud || !!features.guest;
   const [library, setLibrary] = useState<Library>(() =>
     structuredClone(demoLibrary),
   );
@@ -204,6 +207,15 @@ export function Studio({
   const sessionId = useRef("");
   const preferences = usePreferences(cloud, identity, signedIn);
   const goalStats = useGoalProgress(preferences, library.words);
+  const guestSessionRequest = useRef<Promise<unknown> | null>(null);
+  async function ensureGuest() {
+    if (cloud) return;
+    if (!guestSessionRequest.current)
+      guestSessionRequest.current = api("guest/session", {}).finally(() => {
+        guestSessionRequest.current = null;
+      });
+    await guestSessionRequest.current;
+  }
 
   async function load() {
     setLoadError("");
@@ -223,6 +235,15 @@ export function Studio({
             );
           setLibrary({ ...demoLibrary, ...value, lessons: [] });
         }
+        if (features.guest) {
+          try {
+            await ensureGuest();
+            const lessons = await api<Lesson[]>("guest-library");
+            setLibrary((current) => ({ ...current, lessons }));
+          } catch (error) {
+            setNotice(message(error));
+          }
+        }
       }
       setLoaded(true);
     } catch (error) {
@@ -235,7 +256,10 @@ export function Studio({
   useEffect(() => {
     if (loaded && !cloud) {
       try {
-        localStorage.setItem("convocab-demo-v2", JSON.stringify(library));
+        localStorage.setItem(
+          "convocab-demo-v2",
+          JSON.stringify({ ...library, lessons: [] }),
+        );
       } catch {
         setNotice(
           "Browser storage is full or blocked. Export your word bank before leaving.",
@@ -261,7 +285,7 @@ export function Studio({
   }, [active, follow, view, lesson.id]);
   useEffect(() => {
     if (
-      !cloud ||
+      !online ||
       view !== "listen" ||
       !["processing", "submitting"].includes(lesson.status)
     )
@@ -291,7 +315,7 @@ export function Studio({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [cloud, lesson.id, lesson.status, view]);
+  }, [online, lesson.id, lesson.status, view]);
   useEffect(() => {
     if (audio.current) audio.current.playbackRate = Number(speed);
   }, [speed]);
@@ -358,7 +382,7 @@ export function Studio({
   async function openLesson(item: Lesson) {
     try {
       const full =
-        cloud && item.id !== "sample" && item.status === "ready"
+        online && item.id !== "sample" && item.status === "ready"
           ? await api<Lesson>(`lessons/${item.id}`)
           : item;
       setLesson(full);
@@ -425,7 +449,7 @@ export function Studio({
     setPronunciation(pinyin(selected.text));
     setLookupError("");
     const version = ++lookupVersion.current;
-    if (!cloud || !features.lookup) {
+    if (!online || !features.lookup) {
       setMeaning(sampleMeanings[selected.text] || "");
       setLookupError(
         sampleMeanings[selected.text]
@@ -436,6 +460,7 @@ export function Studio({
     }
     setLookupBusy(true);
     try {
+      await ensureGuest();
       const result = await api<
         { meaning: string; pinyin: string } & VocabularyUsage
       >("lookup", selected);
@@ -606,7 +631,7 @@ export function Studio({
     if (!deleteTarget || deleting) return;
     setDeleting(true);
     try {
-      if (cloud)
+      if (cloud || (online && deleteTarget.type === "lesson"))
         await api(
           `${deleteTarget.type === "word" ? "words" : "lessons"}/${deleteTarget.id}`,
           undefined,
@@ -638,6 +663,7 @@ export function Studio({
     setYoutubeBusy(true);
     try {
       youtubeId(youtubeUrl.trim());
+      await ensureGuest();
       const imported = await api<Lesson>("youtube", {
         url: youtubeUrl.trim(),
         title: youtubeTitle.trim(),
@@ -670,6 +696,10 @@ export function Studio({
     setUploadError("");
     setUploadProgress(0);
     try {
+      if (!cloud && file.size > GUEST_BYTES)
+        throw new Error(
+          "Demo recordings must be under 10 MB. Sign in for recordings up to 50 MB.",
+        );
       if (!extension(file.name) || file.size > MAX_BYTES)
         throw new Error("Choose an MP3, WAV, or M4A file under 50 MB.");
       const duration = await new Promise<number>((resolve, reject) => {
@@ -703,6 +733,11 @@ export function Studio({
         throw new Error(
           "Choose a playable recording no longer than 30 minutes.",
         );
+      if (!cloud && duration > GUEST_SECONDS)
+        throw new Error(
+          "Demo recordings can be up to 5 minutes. Sign in for recordings up to 30 minutes.",
+        );
+      await ensureGuest();
       const created = await api<Lesson & { uploadPath: string }>("lessons", {
         name: file.name,
         size: file.size,
@@ -853,14 +888,7 @@ export function Studio({
         />
       )}
       <aside className="sidebar">
-        <a
-          href="#"
-          className="brand"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate("learn");
-          }}
-        >
+        <a href="/" className="brand">
           <span className="brand-mark">文</span>convocab
           <span className="brand-dot">.</span>
         </a>
@@ -961,9 +989,11 @@ export function Studio({
               {cloud ? "Cloud workspace" : "Local demo"}
             </span>
             {features.auth && !signedIn && (
-              <SignInButton mode="modal">
-                <Button className="topbar-sign-in">Sign in to sync</Button>
-              </SignInButton>
+              <StartLearning
+                auth={features.auth}
+                label="Sign in to sync"
+                className="topbar-sign-in"
+              />
             )}
           </div>
         </header>
@@ -1045,11 +1075,12 @@ export function Studio({
                         <h2>Watch a YouTube video</h2>
                         <Button
                           onClick={() => {
-                            if (!cloud) setSetup(true);
-                            else {
-                              setYoutubeError("");
-                              setYoutubeOpen(true);
-                            }
+                            setYoutubeError(
+                              online
+                                ? ""
+                                : "Guest imports are not enabled on this installation yet. Sign in to import, or explore the sample from Help.",
+                            );
+                            setYoutubeOpen(true);
                           }}
                         >
                           Import YouTube video <ArrowRight size={16} />
@@ -1072,8 +1103,12 @@ export function Studio({
                         <h2>Review your own recording</h2>
                         <Button
                           onClick={() => {
-                            if (!cloud || !features.upload) setSetup(true);
-                            else setUploadOpen(true);
+                            setUploadError(
+                              online && features.upload
+                                ? ""
+                                : "Audio imports are not configured for this workspace yet. Sign in to use account uploads, or explore the sample from Help.",
+                            );
+                            setUploadOpen(true);
                           }}
                         >
                           <Upload size={16} />
@@ -1084,10 +1119,20 @@ export function Studio({
                           explore.
                         </p>
                         <small className="source-detail">
-                          MP3, WAV, M4A · up to 30 min · 50 MB
+                          {cloud
+                            ? "MP3, WAV, M4A · up to 30 min · 50 MB"
+                            : "MP3, WAV, M4A · demo: 5 min · 10 MB"}
                         </small>
                       </article>
                     </div>
+                    {!cloud && (
+                      <p className="guest-notice">
+                        Local demo · Words stay in this browser, without account
+                        sync. Imported recordings and transcripts use temporary
+                        server storage and expire with your 24-hour demo
+                        session. Sign in to keep a cloud library.
+                      </p>
+                    )}
                   </>
                 )}
 
@@ -1107,7 +1152,7 @@ export function Studio({
                           key={lesson.id}
                           title={lesson.title}
                           onSave={
-                            cloud && lesson.id !== "sample"
+                            online && lesson.id !== "sample"
                               ? async (title) => {
                                   const updated = await api<Lesson>(
                                     `lessons/${lesson.id}`,
@@ -2089,6 +2134,14 @@ export function Studio({
         title="Import a YouTube video"
         description="Bring existing Chinese captions into your listening library."
       >
+        {!cloud && (
+          <p className="guest-notice">
+            Try up to 3 video imports per day, subject to shared demo
+            availability. Transcripts expire with your 24-hour demo session;
+            saved words stay only in this browser. Imports may use Supadata, and
+            translations use Gemini.
+          </p>
+        )}
         <form onSubmit={importYoutube} className="form-stack">
           <label>
             YouTube video URL
@@ -2122,7 +2175,7 @@ export function Studio({
               {youtubeError}
             </p>
           )}
-          <Button disabled={youtubeBusy}>
+          <Button disabled={youtubeBusy || !online}>
             {youtubeBusy ? (
               <>
                 <LoaderCircle className="spin" size={16} />
@@ -2140,8 +2193,19 @@ export function Studio({
           if (!uploading) setUploadOpen(open);
         }}
         title="Bring your own audio"
-        description="A Mandarin recording up to 30 minutes and 50 MB."
+        description={
+          cloud
+            ? "A Mandarin recording up to 30 minutes and 50 MB."
+            : "Try one Mandarin recording per day, up to 5 minutes and 10 MB."
+        }
       >
+        {!cloud && (
+          <p className="guest-notice">
+            Demo recordings and transcripts expire with your 24-hour demo
+            session and are queued for deletion. Saved words stay only in this
+            browser. Shared demo availability is limited.
+          </p>
+        )}
         <form onSubmit={beginUpload} className="form-stack">
           <label>
             Recording
@@ -2184,7 +2248,11 @@ export function Studio({
               </p>
             </>
           )}
-          <Button disabled={uploading || !consent || !file}>
+          <Button
+            disabled={
+              uploading || !consent || !file || !online || !features.upload
+            }
+          >
             {uploading ? (
               <LoaderCircle className="spin" size={16} />
             ) : (
@@ -2309,7 +2377,7 @@ export function Studio({
       <Dialog
         open={setup}
         onOpenChange={setSetup}
-        title="Make the most of Convocab"
+        title="Using Convocab"
         description={
           cloud
             ? "Your saved words and lessons follow you across devices."
@@ -2326,13 +2394,17 @@ export function Studio({
           <p>
             <span>Audio uploads</span>
             <strong>
-              {features.upload && cloud ? "Available" : "Currently unavailable"}
+              {features.upload && online
+                ? "Available"
+                : "Currently unavailable"}
             </strong>
           </p>
           <p>
             <span>Contextual translation</span>
             <strong>
-              {features.lookup && cloud ? "Available" : "Add meanings yourself"}
+              {features.lookup && online
+                ? "Available"
+                : "Add meanings yourself"}
             </strong>
           </p>
         </div>

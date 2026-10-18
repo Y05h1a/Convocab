@@ -74,6 +74,7 @@ Open **Project → Settings → Environment Variables**. For your first hosted d
 | `APP_URL`                           | `https://your-project.vercel.app` or your canonical custom domain         | Request-origin checks and AssemblyAI audio retrieval              |
 | `VERCEL_BLOB_CALLBACK_URL`          | The **same HTTPS origin** as `APP_URL`                                    | Explicit Blob callback origin                                     |
 | `MEDIA_SIGNING_SECRET`              | Random server-only secret of at least 32 characters                       | Expiring access to private audio for AssemblyAI                   |
+| `CRON_SECRET`                       | A separate random server-only secret of at least 32 characters            | Enables guest imports and authenticates daily cleanup             |
 
 Leave **`NODE_DNS_SERVERS` unset on Vercel** unless a diagnosed deployment DNS issue requires it. It was a local troubleshooting override, not a normal deployment requirement. Do not manually set Vercel-managed variables such as `VERCEL_URL`, or add `NODE_ENV` to enable production mode.
 
@@ -104,6 +105,24 @@ Convocab uses `handleUpload` and its read-write token, not an OIDC-only integrat
 ### Clerk
 
 For hosted testing, verify sign-in on the Vercel domain with your existing development instance. For launch, finish Clerk's production domain/DNS and Google OAuth setup before switching to live keys. If you configured custom redirect or origin allowlists, update them for the chosen domain. The application opens Clerk's sign-in modal; no new `/sign-in` page needs to be created.
+
+### Enable username and password accounts
+
+In the Clerk Dashboard, select the same application and instance as the deployed keys. Under **User & authentication**, enable **Username** (including use at sign-in) and **Password** sign-up/sign-in. Keep email enabled and verified for recovery. Save the settings, then test **Create an account** in a private browser window. The existing Clerk components pick up these settings; Google/Microsoft can remain optional. No passwords should be stored in MongoDB. See [Clerk sign-up and sign-in options](https://clerk.com/docs/guides/configure/auth-strategies/sign-up-sign-in-options).
+
+### Enable real guest imports
+
+Add a new random 32+ character `CRON_SECRET` as a **Secret** in Vercel Production, then deploy this code. Generate it with the same Node command above, separately from `MEDIA_SIGNING_SECRET`. Both secrets and Clerk/MongoDB must be configured for guest imports; audio also needs the usual Blob/AssemblyAI settings. No new API keys are needed.
+
+`vercel.json` schedules `/api/cron/guest-cleanup` daily at 08:00 UTC. Vercel attaches `CRON_SECRET` as a Bearer authorization header. In **Settings → Cron Jobs**, confirm the job is enabled and inspect its logs after running it. See [Vercel cron management](https://vercel.com/docs/cron-jobs/manage-cron-jobs). Cron schedules run in Production; keep guest imports disabled in Preview by omitting `CRON_SECRET`, or arrange a separate scheduler for an isolated preview database.
+
+Guest sessions use a signed HttpOnly cookie, expire after 24 hours, and have no access to account data. Imported recordings and transcripts are stored temporarily under an anonymous owner. After expiration they become inaccessible; the daily job deletes AssemblyAI jobs, private Blob files, and then MongoDB lesson records. Failed deletions keep their records for retry on the next run. Physical deletion normally occurs on the next daily run, not at the exact expiration time. Monitor non-200 cleanup responses and rerun the job if a backlog remains. Do not disable cleanup while guest imports are enabled.
+
+Per guest, daily limits are 1 recording (5 minutes / 10 MB), 3 YouTube imports and 20 translations. Across all guests, the daily ceilings are 10 recordings, 30 YouTube imports, 200 translations and 100 new sessions. Quotas reset at UTC midnight and count attempts, so failed requests can consume allowance. Real demo processing uses your provider credits. Limits are defined in `src/lib/guest.ts` and `src/lib/guest-limits.ts`.
+
+Guest word banks and reviews remain in browser storage. Sign-in opens the account workspace without transferring demo data. For local guest testing, add `CRON_SECRET` to `.env.local` and run the cleanup route using a Bearer header yourself; Vercel does not schedule local jobs. Never send the secret in a URL or commit it.
+
+If a guest audio submission timed out before its provider job ID was stored (`submitting` or `submission_unknown`), cleanup removes its Blob audio but retains the record and reports failure. Reconcile the potential job in AssemblyAI and save its job ID for cleanup, or confirm that no job was accepted before marking the record `failed`. This prevents silently discarding the only reference to an uncertain provider submission.
 
 ## 6. Replace the Cloudflare tunnel
 
@@ -136,7 +155,7 @@ Do not replace your local `APP_URL` with the Vercel domain while browsing localh
 
 In **Deployments**, redeploy the latest production deployment after saving configuration, or push a new commit to the configured production branch. Open the stable production domain, including in a private browser window to check that Vercel is not intercepting it with a login screen.
 
-1. Confirm Studio Red and the top-right **Sign in to sync** button appear while signed out.
+1. Confirm the Studio Red introductory page appears at `/`. Choose **Start learning**, then test both sign-in and **Continue without an account**. Both should open `/learn`.
 2. Sign in, open Word banks, save a phrase, and refresh. The Cloud workspace label alone does not prove MongoDB connected.
 3. Import a public YouTube video with Chinese captions. Select a phrase, translate it, and save it.
 4. Upload a short MP3 or M4A before trying a long recording. Check transcription, playback, the waveform, and seeking.

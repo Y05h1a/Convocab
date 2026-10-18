@@ -4,7 +4,7 @@ test("saves multiple usage labels, persists edits, filters them, and clears to u
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/learn");
   await page
     .locator(".page-footer")
     .getByRole("button", { name: "Help", exact: true })

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("lookup remembers manual placement across selections and refreshes until reset", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/learn");
   await page
     .locator(".page-footer")
     .getByRole("button", { name: "Help", exact: true })

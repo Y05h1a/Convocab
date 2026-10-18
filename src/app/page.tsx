@@ -1,6 +1,6 @@
-import { Workspace } from "@/components/workspace";
+import { Landing } from "@/components/landing";
 import { features } from "@/lib/config";
 export const dynamic = "force-dynamic";
 export default function Page() {
-  return <Workspace features={features()} />;
+  return <Landing auth={features().auth} />;
 }

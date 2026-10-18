@@ -50,6 +50,7 @@ export type Library = {
   reviews: Review[];
 };
 export type Features = {
+  guest?: boolean;
   cloud: boolean;
   auth: boolean;
   upload: boolean;

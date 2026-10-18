@@ -21,6 +21,9 @@ Convocab is a web app for learning Mandarin through real listening material. Fol
 - **Reusable lessons:** generated scenes, translations, and exercises stored in MongoDB with the user's selected vocabulary and learning context.
 - **A personal workspace:** daily, weekly, or monthly saving goals, 17 themes, optional image backdrops, and account-synced preferences.
 - **Responsive design:** desktop and mobile layouts, with Studio Red as the signed-out default.
+- **An introductory home page:** a short visual tour, with sign-in or guest entry into the Learn workspace.
+- **Guest trials:** real caption imports and short recording transcription, with browser-only vocabulary and temporary media. See the deployment guide to enable cleanup and guest quotas.
+- **Clear playback guidance:** videos that prohibit embedding can be opened on YouTube while their imported transcripts remain available to study.
 
 YouTube caption imports do not use AssemblyAI credits. Translation and generated lessons use Gemini; the optional caption fallback uses Supadata. Reopening stored captions or generated lessons does not regenerate them.
 
@@ -33,7 +36,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Without service credentials, Convocab opens a local demo. Use **Help → Explore sample** to try selection, word banks, and flashcards with a text-only sample. Demo data stays in that browser; real media import and AI generation require the configured cloud services.
+Open [localhost:3000](http://localhost:3000) for the introduction, then choose **Start learning → Continue without an account**. The workspace is at `/learn`. Without service credentials, use **Help → Explore sample** to try selection, word banks, and flashcards. Demo vocabulary stays in that browser. Real guest imports require configured cloud services and `CRON_SECRET`; imported media and transcripts expire with the 24-hour guest session and are deleted by a daily cleanup job. Signing in does not migrate guest data.
 
 On Windows PowerShell, use `npm.cmd` if PowerShell blocks the `npm.ps1` launcher. For example:
 

@@ -1,6 +1,7 @@
 import { head } from "@vercel/blob";
 import { collections } from "@/lib/db";
-import { handle, owner, HttpError } from "@/lib/http";
+import { handle, HttpError } from "@/lib/http";
+import { learningOwner } from "@/lib/guest";
 import { validMediaToken } from "@/lib/media-token";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -18,11 +19,13 @@ export const GET = (
       url.searchParams.get("token") || "",
       process.env.MEDIA_SIGNING_SECRET || "",
     );
-    const userId = signed ? undefined : await owner();
+    const userId = signed ? undefined : await learningOwner(request);
     const { lessons } = await collections();
     const lesson = await lessons.findOne({ id, ...(userId ? { userId } : {}) });
     if (!lesson || lesson.source === "youtube" || !lesson.uploadPath)
       throw new HttpError(404, "Recording not found.");
+    if (lesson.expiresAt && lesson.expiresAt.getTime() <= Date.now())
+      throw new HttpError(410, "This demo recording has expired.");
     const blob = await head(lesson.uploadPath);
     // The URL comes from our private store, never from request input. Forward range
     // reads to support seeking without buffering a recording in function memory.

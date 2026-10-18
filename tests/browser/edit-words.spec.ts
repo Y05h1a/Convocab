@@ -49,7 +49,7 @@ test("edits saved words, preserves source/history, handles cancel and duplicates
       }),
     );
   });
-  await page.goto("/");
+  await page.goto("/learn");
   const bank = page
     .locator(".mobile-nav")
     .getByRole("button", { name: /Word banks/ });

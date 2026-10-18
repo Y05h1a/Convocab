@@ -1,4 +1,6 @@
 "use client";
+import { ExternalLink, Captions } from "lucide-react";
+import { youtubePlaybackError } from "@/lib/youtube-playback";
 import {
   useEffect,
   useRef,
@@ -26,7 +28,10 @@ type YouTubeAPI = {
       width: string;
       height: string;
       playerVars: { origin: string; playsinline: number };
-      events: { onReady: () => void; onError: () => void };
+      events: {
+        onReady: () => void;
+        onError: (event: { data: number }) => void;
+      };
     },
   ) => Player;
 };
@@ -76,7 +81,9 @@ export function YouTubePlayer({
   const container = useRef<HTMLDivElement>(null);
   const player = useRef<Player | null>(null);
   const timeCallback = useRef(onTime);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ReturnType<
+    typeof youtubePlaybackError
+  > | null>(null);
   useEffect(() => {
     timeCallback.current = onTime;
   }, [onTime]);
@@ -94,9 +101,10 @@ export function YouTubePlayer({
   );
   useEffect(() => {
     let disposed = false;
+    let playbackFailed = false;
     let instance: Player | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
-    setError("");
+    setError(null);
     loadPlayer()
       .then((api) => {
         if (disposed || !container.current) return;
@@ -109,7 +117,7 @@ export function YouTubePlayer({
           playerVars: { origin: window.location.origin, playsinline: 1 },
           events: {
             onReady() {
-              if (disposed || !instance) return;
+              if (disposed || playbackFailed || !instance) return;
               player.current = instance;
               instance.getIframe().title = "YouTube lesson video";
               timer = setInterval(
@@ -117,20 +125,19 @@ export function YouTubePlayer({
                 250,
               );
             },
-            onError() {
-              if (!disposed)
-                setError(
-                  "This video cannot play here. It may be private, removed, or unavailable for embedding. You can still study its imported captions.",
-                );
+            onError(event) {
+              if (!disposed) {
+                playbackFailed = true;
+                clearInterval(timer);
+                player.current = null;
+                setError(youtubePlaybackError(event.data));
+              }
             },
           },
         });
       })
       .catch(() => {
-        if (!disposed)
-          setError(
-            "YouTube could not load. Check your connection or browser restrictions, then reopen the lesson. Your captions are still available.",
-          );
+        if (!disposed) setError(youtubePlaybackError());
       });
     return () => {
       disposed = true;
@@ -141,18 +148,23 @@ export function YouTubePlayer({
   }, [videoId]);
   return (
     <div className="youtube-player">
-      <div className="youtube-frame" ref={container} />
+      <div className="youtube-frame" ref={container} hidden={!!error} />
       {error && (
-        <p className="inline-error" role="alert">
-          {error}
-        </p>
+        <div className="youtube-unavailable" role="status">
+          <Captions size={30} aria-hidden="true" />
+          <h3>{error.title}</h3>
+          <p>{error.message}</p>
+          <small>
+            Playback in another tab will not sync with this transcript.
+          </small>
+        </div>
       )}
       <a
         href={`https://www.youtube.com/watch?v=${videoId}`}
         target="_blank"
         rel="noopener noreferrer"
       >
-        Open video on YouTube
+        Open video on YouTube <ExternalLink size={14} aria-hidden="true" />
       </a>
     </div>
   );

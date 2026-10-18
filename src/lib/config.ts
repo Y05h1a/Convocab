@@ -8,6 +8,10 @@ export function features() {
   return {
     auth,
     cloud,
+    guest:
+      cloud &&
+      (process.env.MEDIA_SIGNING_SECRET?.length || 0) >= 32 &&
+      (process.env.CRON_SECRET?.length || 0) >= 32,
     upload:
       cloud &&
       !!(

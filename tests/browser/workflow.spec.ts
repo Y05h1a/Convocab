@@ -3,7 +3,7 @@ for (const backwards of [false, true]) {
   test(`selects and saves text across transcript lines (${backwards ? "backward" : "forward"})`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/learn");
     await page
       .locator(".page-footer")
       .getByRole("button", { name: "Help", exact: true })
@@ -59,7 +59,7 @@ test("local demo captures a phrase, persists it, and records a flashcard answer"
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/learn");
   await expect(
     page.getByRole("heading", { name: "Learn", exact: true }),
   ).toBeVisible();
@@ -143,7 +143,7 @@ test("local demo captures a phrase, persists it, and records a flashcard answer"
 });
 test("mobile layout and keyboard lookup remain usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/learn");
   await expect(
     page.getByRole("button", { name: "Create a lesson", exact: true }),
   ).toBeVisible();

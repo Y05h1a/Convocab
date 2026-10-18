@@ -65,7 +65,7 @@ for (const cancellation of ["interrupted", "canceled"] as const) {
         }),
       );
     }, cancellation);
-    await page.goto("/");
+    await page.goto("/learn");
     await page
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("button", { name: /Word banks/ })

@@ -1,5 +1,7 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { owner, sameOrigin, handle, HttpError } from "@/lib/http";
+import { sameOrigin, handle, HttpError } from "@/lib/http";
+import { learningOwner } from "@/lib/guest";
+import { isGuest, guestExpiry, GUEST_BYTES } from "@/lib/guest-limits";
 import { collections } from "@/lib/db";
 import { MAX_BYTES } from "@/lib/domain";
 export const runtime = "nodejs";
@@ -12,7 +14,7 @@ export const POST = (request: Request) =>
         request,
         onBeforeGenerateToken: async (pathname) => {
           sameOrigin(request);
-          const userId = await owner();
+          const userId = await learningOwner(request);
           const { lessons } = await collections();
           const lesson = await lessons.findOne({
             userId,
@@ -29,10 +31,13 @@ export const POST = (request: Request) =>
               "audio/mp4",
               "audio/x-m4a",
             ],
-            maximumSizeInBytes: MAX_BYTES,
+            maximumSizeInBytes: isGuest(userId) ? GUEST_BYTES : MAX_BYTES,
             addRandomSuffix: false,
             allowOverwrite: false,
-            validUntil: Date.now() + 15 * 60_000,
+            validUntil: Math.min(
+              Date.now() + 15 * 60_000,
+              guestExpiry(userId)?.getTime() ?? Infinity,
+            ),
           };
         },
         // Completion is validated by the user's explicit start request via Blob head.

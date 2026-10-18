@@ -3,6 +3,7 @@ import { MongoClient, type Db } from "mongodb";
 import type { Lesson, Bank, Word, Review } from "./types";
 export type Owned<T> = T & { _id: string; userId: string };
 export type LessonDoc = Owned<Lesson> & {
+  expiresAt?: Date;
   uploadPath?: string;
   importStartedAt?: Date;
   providerId?: string;
@@ -24,6 +25,8 @@ export async function database() {
       const db = client.db(process.env.MONGODB_DB || "convocab");
       await Promise.all([
         db.collection("lessons").createIndex({ userId: 1, createdAt: -1 }),
+        // Cleanup deletes provider audio before removing the document; no TTL here.
+        db.collection("lessons").createIndex({ expiresAt: 1 }),
         db.collection("words").createIndex({ userId: 1, createdAt: -1 }),
         db
           .collection("customLessons")
