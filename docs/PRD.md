@@ -2,10 +2,6 @@
 
 - **Version:** 2.0
 - **Updated:** October 17, 2026
-- **Baseline:** Implemented MVP through commit `9940536`
-- **Audience:** Product, design, engineering, and reviewers
-
-This document describes the current product and its acceptance criteria. It replaces the proposed scope in the [original v1.0 PRD](../output/pdf/Convocab_Product_Requirements.pdf) for implementation reference; the original remains available as a historical planning document. Requirements below describe implemented behavior unless explicitly marked as deferred or a validation target. They do not certify production readiness or measured learning outcomes.
 
 ## 1. Product purpose
 

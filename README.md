@@ -4,14 +4,6 @@
 
 Convocab helps you learn Mandarin through YouTube captions and your own recordings. Follow a transcript, translate unfamiliar expressions in context, and save vocabulary to review through flashcards and personalized lessons.
 
-## Usage limits
-
-External-service allowances are **shared across all users**. Recording transcription uses finite [AssemblyAI trial credits](https://support.assemblyai.com/articles/5370767329-can-i-sign-up-for-free), which do not reset daily. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) has model-dependent request/token quotas, with daily request limits resetting at midnight Pacific; [Supadata](https://supadata.ai/pricing) caption fallback uses a monthly credit allowance. Features may become unavailable when these limits are reached. Additional per-user and guest limits apply.
-
-YouTube caption imports use **no AssemblyAI credits**. Reopening saved transcripts and lessons does not repeat AI generation. You can still review saved vocabulary and edit translations manually when AI allowances run out. See the [development guide](docs/development.md) for detailed limits.
-
-![Convocab's Learn screen in the default Studio Red theme](docs/images/learn.png)
-
 ## Features
 
 - Import existing Chinese YouTube captions or transcribe an uploaded recording.
@@ -19,6 +11,14 @@ YouTube caption imports use **no AssemblyAI credits**. Reopening saved transcrip
 - Translate selected words or sentences, then save, edit, organize, and export word banks.
 - Review flashcards and generate reusable lessons from 5–10 saved expressions.
 - Personalize themes and learning goals, with account preferences synced across devices.
+
+![Convocab's Learn screen in the default Studio Red theme](docs/images/learn.png)
+
+## Usage limits
+
+External-service allowances are **shared across all users**. Recording transcription uses finite [AssemblyAI trial credits](https://support.assemblyai.com/articles/5370767329-can-i-sign-up-for-free), which do not reset daily. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) has model-dependent request/token quotas, with daily request limits resetting at midnight Pacific; [Supadata](https://supadata.ai/pricing) caption fallback uses a monthly credit allowance. Features may become unavailable when these limits are reached. Additional per-user and guest limits apply.
+
+YouTube caption imports use **no AssemblyAI credits**. Reopening saved transcripts and lessons does not repeat AI generation. You can still review saved vocabulary and edit translations manually when AI allowances run out. See the [development guide](docs/development.md) for detailed limits.
 
 ## Tech stack
 
