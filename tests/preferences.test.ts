@@ -18,6 +18,7 @@ describe("account preference validation and calendar progress", () => {
     { goal: { target: 10001, period: "month" } },
     { timeZone: "Not/AZone" },
     { pauseOnLookup: "false" },
+    { chineseScript: "pinyin" },
   ])("rejects invalid or protected fields: %j", (patch) => {
     expect(preferencePatchSchema.safeParse(patch).success).toBe(false);
   });
@@ -32,6 +33,14 @@ describe("account preference validation and calendar progress", () => {
       timeZone: "America/Los_Angeles",
     });
   });
+  it.each(["traditional", "simplified"])(
+    "accepts the %s display script",
+    (chineseScript) => {
+      expect(preferencePatchSchema.parse({ chineseScript })).toEqual({
+        chineseScript,
+      });
+    },
+  );
   it("accepts the new default theme and a disabled pause preference", () => {
     expect(
       preferencePatchSchema.parse({ theme: "studio", pauseOnLookup: false }),

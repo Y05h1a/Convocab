@@ -31,6 +31,7 @@ export function publicPreferences(doc: PreferenceDoc | null): Preferences {
     timeZone: doc?.timeZone ?? "UTC",
     goalPromptDismissed: doc?.goalPromptDismissed ?? false,
     pauseOnLookup: doc?.pauseOnLookup ?? defaultPreferences.pauseOnLookup,
+    chineseScript: doc?.chineseScript ?? defaultPreferences.chineseScript,
     backdrop: doc?.backdrop
       ? {
           url: `/api/backdrop?v=${encodeURIComponent(doc.backdrop.version)}`,

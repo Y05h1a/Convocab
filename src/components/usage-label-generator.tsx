@@ -5,6 +5,7 @@ import type { Word } from "@/lib/types";
 import { api } from "@/lib/api-client";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
+import { useChinese } from "./chinese-script";
 export function UsageLabelGenerator({
   words,
   enabled,
@@ -14,6 +15,7 @@ export function UsageLabelGenerator({
   enabled: boolean;
   onSaved: (words: Word[]) => void;
 }) {
+  const chinese = useChinese();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ export function UsageLabelGenerator({
             <label key={word.id}>
               <input
                 type="checkbox"
-                aria-label={`Label ${word.text}`}
+                aria-label={`Label ${chinese.text(word.text)}`}
                 checked={selected.includes(word.id)}
                 disabled={
                   busy || (!selected.includes(word.id) && selected.length >= 20)
@@ -92,7 +94,7 @@ export function UsageLabelGenerator({
                 }
               />
               <span>
-                <strong lang="zh-Hant">{word.text}</strong>
+                <strong lang={chinese.lang}>{chinese.text(word.text)}</strong>
                 <small>{word.meaning}</small>
               </span>
             </label>

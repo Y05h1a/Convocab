@@ -12,6 +12,20 @@ test("home introduces the app and offers a guest path into Learn", async ({
       "The words you hear.",
     );
     await expect(page.locator("html")).toHaveAttribute("data-theme", "studio");
+    await expect(
+      page
+        .locator(".landing-nav")
+        .getByRole("button", { name: "Log in", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "How it works" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("button", { name: "Get started", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.locator(".landing-footer")).not.toContainText(
+      "Mandarin learning, made personal",
+    );
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

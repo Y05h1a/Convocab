@@ -8,7 +8,7 @@ Convocab is a web app for learning Mandarin through real listening material. Fol
 
 ## Learn from your own material
 
-1. **Listen in context.** Import a YouTube link with Chinese captions or upload a recording. Follow timed Traditional Chinese text with pinyin and seek back to phrases you want to hear again.
+1. **Listen in context.** Import a YouTube link with Chinese captions or upload a recording. Follow timed Traditional or Simplified Chinese text with pinyin and seek back to phrases you want to hear again.
 2. **Keep what matters.** Select words or full sentences, review their English meaning, and save them to a word bank. Edit the text, pinyin, translation, and usage labels whenever needed.
 3. **Practice what you save.** Review flashcards or generate a lesson from 5–10 saved expressions, tailored to a situation and difficulty level. Saved lessons can be revisited without another generation request.
 
@@ -20,6 +20,7 @@ Convocab is a web app for learning Mandarin through real listening material. Fol
 - **Personal word banks:** search, edit, move, label, export, and review saved vocabulary. Batch-generate missing usage labels for existing entries.
 - **Reusable lessons:** generated scenes, translations, and exercises stored in MongoDB with the user's selected vocabulary and learning context.
 - **A personal workspace:** daily, weekly, or monthly saving goals, 17 themes, optional image backdrops, and account-synced preferences.
+- **Your preferred script:** switch between 繁體 and 简体 in the top bar. OpenCC converts study text locally without AI requests; the choice syncs with your account or stays in your browser for guests. Original saved text is preserved and remains available in the word editor.
 - **Responsive design:** desktop and mobile layouts, with Studio Red as the signed-out default.
 - **An introductory home page:** a short visual tour, with sign-in or guest entry into the Learn workspace.
 - **Guest trials:** real caption imports and short recording transcription, with browser-only vocabulary and temporary media. See the deployment guide to enable cleanup and guest quotas.

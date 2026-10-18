@@ -1,4 +1,5 @@
 import type { Segment } from "./types";
+import { sourceSelection } from "./chinese-script";
 
 // Read only transcript text from the DOM range. Browser selection.toString()
 // also includes the timestamps, pinyin, and controls between transcript lines.
@@ -23,8 +24,17 @@ export function readTranscriptSelection(
     if (!line.contains(range.startContainer)) part.setStart(line, 0);
     if (!line.contains(range.endContainer))
       part.setEnd(line, line.childNodes.length);
-    const text = part.toString();
-    if (text.trim()) parts.push({ index, text });
+    const prefix = document.createRange();
+    prefix.selectNodeContents(line);
+    prefix.setEnd(part.startContainer, part.startOffset);
+    const start = prefix.toString().length;
+    const text = sourceSelection(
+      segments[index]?.text || "",
+      line.textContent || "",
+      start,
+      start + part.toString().length,
+    );
+    if (text?.trim()) parts.push({ index, text });
   });
   if (!parts.length) return null;
   const first = parts[0].index;

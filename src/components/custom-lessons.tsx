@@ -25,6 +25,7 @@ import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { VocabularyUsageTags } from "./vocabulary-usage";
 import { usageText } from "@/lib/vocabulary-labels";
+import { useChinese } from "./chinese-script";
 
 const errorMessage = (error: unknown) =>
   error instanceof Error
@@ -39,6 +40,7 @@ export function CustomLessons({
   canGenerate: boolean;
   library: Library;
 }) {
+  const chinese = useChinese();
   const [items, setItems] = useState<CustomLessonSummary[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -148,7 +150,7 @@ export function CustomLessons({
   const candidates = library.words.filter(
     (word) =>
       (bank === "all" || word.bankId === bank) &&
-      `${word.text} ${word.pinyin} ${word.meaning} ${usageText(word)}`
+      `${word.text} ${chinese.text(word.text)} ${word.pinyin} ${word.meaning} ${usageText(word)}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -401,7 +403,7 @@ export function CustomLessons({
                 <label key={word.id}>
                   <input
                     type="checkbox"
-                    aria-label={`Include ${word.text}`}
+                    aria-label={`Include ${chinese.text(word.text)}`}
                     checked={selected.includes(word.id)}
                     disabled={
                       busy ||
@@ -416,7 +418,9 @@ export function CustomLessons({
                     }
                   />
                   <span>
-                    <strong lang="zh-Hant">{word.text}</strong>
+                    <strong lang={chinese.lang}>
+                      {chinese.text(word.text)}
+                    </strong>
                     <small>{word.pinyin}</small>
                     <span>{word.meaning}</span>
                     <VocabularyUsageTags value={word} />
@@ -564,6 +568,7 @@ export function CustomLessons({
 }
 
 function LessonReader({ lesson }: { lesson: CustomLesson }) {
+  const chinese = useChinese();
   const [tab, setTab] = useState<"read" | "practice">("read");
   const [translations, setTranslations] = useState(true);
   const [pronunciation, setPronunciation] = useState(true);
@@ -649,11 +654,11 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
                   {pronunciation && (
                     <p className="custom-line-pinyin">{line.pinyin}</p>
                   )}
-                  <p className="custom-line-text" lang="zh-Hant">
+                  <p className="custom-line-text" lang={chinese.lang}>
                     {parts.map((part, index) => (
                       <span key={index}>
-                        {index > 0 && <mark>{word.text}</mark>}
-                        {part}
+                        {index > 0 && <mark>{chinese.text(word.text)}</mark>}
+                        {chinese.text(part)}
                       </span>
                     ))}
                   </p>
@@ -666,7 +671,7 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
             <summary>Review the {lesson.words.length} saved entries</summary>
             {lesson.words.map((word) => (
               <div key={word.id}>
-                <strong lang="zh-Hant">{word.text}</strong>
+                <strong lang={chinese.lang}>{chinese.text(word.text)}</strong>
                 <span>{word.pinyin}</span>
                 <p>{word.meaning}</p>
                 <VocabularyUsageTags value={word} />
@@ -693,8 +698,8 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
                 )!;
                 return (
                   <li key={line.wordId}>
-                    <p className="custom-line-text" lang="zh-Hant">
-                      {clozeLine(line.text, word.text)}
+                    <p className="custom-line-text" lang={chinese.lang}>
+                      {chinese.text(clozeLine(line.text, word.text))}
                     </p>
                     <select
                       aria-label={`Answer for line ${index + 1}`}
@@ -711,7 +716,7 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
                       <option value="">Choose an expression</option>
                       {lesson.words.map((option) => (
                         <option key={option.id} value={option.id}>
-                          {option.text}
+                          {chinese.text(option.text)}
                         </option>
                       ))}
                     </select>
@@ -724,7 +729,7 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
                           {answers[line.wordId] === line.wordId
                             ? "Correct"
                             : "Review this one"}
-                          : {word.text}
+                          : {chinese.text(word.text)}
                         </strong>
                         <p>{line.pinyin}</p>
                         <p>{line.meaning}</p>

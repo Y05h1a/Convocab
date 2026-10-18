@@ -1,7 +1,6 @@
 "use client";
 import { useEffect } from "react";
 import {
-  ArrowUpRight,
   AudioLines,
   BookOpen,
   Captions,
@@ -11,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { StartLearning } from "./start-learning";
+import { AccountControl } from "./account-control";
 
 export function Landing({ auth }: { auth: boolean }) {
   useEffect(() => {
@@ -23,10 +23,7 @@ export function Landing({ auth }: { auth: boolean }) {
           <span className="brand-mark">文</span>convocab
           <span className="brand-dot">.</span>
         </a>
-        <a className="landing-how-link" href="#how-it-works">
-          How it works <ArrowUpRight size={14} />
-        </a>
-        <StartLearning auth={auth} label="Get started" />
+        <AccountControl enabled={auth} />
       </header>
       <main>
         <section className="landing-hero">
@@ -177,7 +174,6 @@ export function Landing({ auth }: { auth: boolean }) {
         <span>
           convocab. <span>Built around the language you hear.</span>
         </span>
-        <span>Mandarin learning, made personal.</span>
       </footer>
     </div>
   );

@@ -23,6 +23,8 @@ function localSettings(key: string, identity: string): Preferences {
     value?.theme ?? localStorage.getItem(`convocab-theme:${identity}`);
   return {
     ...defaultPreferences,
+    chineseScript:
+      value?.chineseScript === "simplified" ? "simplified" : "traditional",
     theme: themes.some((item) => item.id === theme)
       ? theme
       : defaultPreferences.theme,
@@ -102,7 +104,11 @@ export function usePreferences(
       if (cloud && !next.configured)
         next = await api<Preferences>(
           "preferences",
-          { theme: local.theme, timeZone: local.timeZone },
+          {
+            theme: local.theme,
+            timeZone: local.timeZone,
+            chineseScript: local.chineseScript,
+          },
           "PATCH",
         );
       if (requestId === generation.current) {

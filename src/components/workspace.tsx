@@ -14,8 +14,10 @@ import {
   type VocabularyUsage,
 } from "@/lib/vocabulary-labels";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { UserButton, useAuth } from "@clerk/nextjs";
-import { StartLearning } from "./start-learning";
+import { useAuth } from "@clerk/nextjs";
+import { AccountControl } from "./account-control";
+import { ChineseScriptProvider } from "./chinese-script";
+import { chineseText, type ChineseScript } from "@/lib/chinese-script";
 import { GUEST_BYTES, GUEST_SECONDS } from "@/lib/guest-limits";
 import { upload } from "@vercel/blob/client";
 import { pinyin } from "pinyin-pro";
@@ -206,6 +208,9 @@ export function Studio({
   const answerLock = useRef(false);
   const sessionId = useRef("");
   const preferences = usePreferences(cloud, identity, signedIn);
+  const script = preferences.preferences.chineseScript;
+  const displayChinese = (text: string) => chineseText(text, script);
+  const chineseLang = script === "simplified" ? "zh-Hans" : "zh-Hant";
   const goalStats = useGoalProgress(preferences, library.words);
   const guestSessionRequest = useRef<Promise<unknown> | null>(null);
   async function ensureGuest() {
@@ -862,7 +867,7 @@ export function Studio({
         (domainFilter === "unknown"
           ? !w.domains?.length
           : w.domains?.some((label) => label === domainFilter))) &&
-      `${w.text} ${w.pinyin} ${w.meaning} ${usageText(w)}`
+      `${w.text} ${displayChinese(w.text)} ${w.pinyin} ${w.meaning} ${usageText(w)}`
         .toLowerCase()
         .includes(query.toLowerCase()),
   );
@@ -876,7 +881,7 @@ export function Studio({
     { id: "goals" as const, label: "My goals", icon: Target },
   ];
 
-  return (
+  const content = (
     <div className="app-shell">
       {preferences.preferences.backdrop && (
         <div
@@ -936,31 +941,14 @@ export function Studio({
           <button className="help-button" onClick={() => setSetup(true)}>
             <CircleHelp size={17} /> Help <ChevronRight size={15} />
           </button>
-          {(signedIn || !features.auth) && (
-            <div className="account">
-              {features.auth && signedIn ? (
-                <>
-                  <UserButton />
-                  <span>
-                    Your workspace<small>Personal account</small>
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="demo-avatar">文</span>
-                  <span>
-                    Demo workspace<small>Saved on this device</small>
-                  </span>
-                </>
-              )}
-            </div>
-          )}
+          <span className="mode-pill sidebar-mode">
+            {cloud ? <Cloud size={14} /> : <span className="tiny-dot" />}
+            {cloud ? "Cloud workspace" : "Local demo"}
+          </span>
         </div>
       </aside>
       <main>
-        <header
-          className={cn("topbar", features.auth && !signedIn && "has-sign-in")}
-        >
+        <header className={cn("topbar", features.auth && "has-sign-in")}>
           <span className="breadcrumb">
             <span className="breadcrumb-parent">Your workspace</span>{" "}
             <ChevronRight size={14} />{" "}
@@ -980,20 +968,30 @@ export function Studio({
           </span>
           <div className="topbar-right">
             <Appearance settings={preferences} />
-            <span className="language-pill">
-              <span className="status-dot" /> Mandarin{" "}
-              <span className="muted">繁體</span>
-            </span>
-            <span className="mode-pill">
-              {cloud ? <Cloud size={14} /> : <span className="tiny-dot" />}
-              {cloud ? "Cloud workspace" : "Local demo"}
-            </span>
-            {features.auth && !signedIn && (
-              <StartLearning
-                auth={features.auth}
-                label="Sign in to sync"
-                className="topbar-sign-in"
-              />
+            <label
+              className="language-pill script-control"
+              title="Choose Traditional or Simplified Chinese. No AI credits used."
+            >
+              <span className="script-language">Mandarin</span>
+              <select
+                aria-label="Chinese script"
+                value={script}
+                disabled={!preferences.ready || preferences.saving}
+                onChange={async (event) => {
+                  const next = event.target.value as ChineseScript;
+                  try {
+                    await preferences.save({ chineseScript: next });
+                  } catch (error) {
+                    setNotice(message(error));
+                  }
+                }}
+              >
+                <option value="traditional">繁體 · Traditional</option>
+                <option value="simplified">简体 · Simplified</option>
+              </select>
+            </label>
+            {features.auth && (
+              <AccountControl enabled label="Sign in to sync" />
             )}
           </div>
         </header>
@@ -1376,7 +1374,10 @@ export function Studio({
                         <section className="transcript-panel">
                           <div className="transcript-header">
                             <h2>
-                              Transcript <span>繁體</span>
+                              Transcript{" "}
+                              <span>
+                                {script === "simplified" ? "简体" : "繁體"}
+                              </span>
                             </h2>
                             <label className="switch-label">
                               <input
@@ -1611,16 +1612,18 @@ export function Studio({
                           <article className="word-row" key={word.id}>
                             <button
                               className="speaker"
-                              aria-label={`Pronounce ${word.text}`}
+                              aria-label={`Pronounce ${displayChinese(word.text)}`}
                               onClick={() => speak(word.text)}
                             >
                               <Volume2 size={19} />
                             </button>
                             <div className="word-main">
                               <small>{word.pinyin}</small>
-                              <h3 lang="zh-Hant">{word.text}</h3>
-                              <p className="word-context" lang="zh-Hant">
-                                {word.context}
+                              <h3 lang={chineseLang}>
+                                {displayChinese(word.text)}
+                              </h3>
+                              <p className="word-context" lang={chineseLang}>
+                                {displayChinese(word.context)}
                               </p>
                             </div>
                             <div className="word-meaning">
@@ -1637,7 +1640,7 @@ export function Studio({
                             <div className="word-actions">
                               <button
                                 className="icon-button"
-                                aria-label={`Edit ${word.text}`}
+                                aria-label={`Edit ${displayChinese(word.text)}`}
                                 title="Edit saved phrase"
                                 onClick={() => editWord(word)}
                               >
@@ -1645,7 +1648,7 @@ export function Studio({
                               </button>
                               <button
                                 className="icon-button"
-                                aria-label={`Delete ${word.text}`}
+                                aria-label={`Delete ${displayChinese(word.text)}`}
                                 onClick={() =>
                                   setDeleteTarget({
                                     type: "word",
@@ -1761,7 +1764,9 @@ export function Studio({
                           {revealed ? (
                             <>
                               <h2>{current.meaning}</h2>
-                              <p className="card-context">{current.context}</p>
+                              <p className="card-context">
+                                {displayChinese(current.context)}
+                              </p>
                             </>
                           ) : (
                             <>
@@ -1769,8 +1774,8 @@ export function Studio({
                                 <p className="card-pinyin">{current.pinyin}</p>
                               )}
                               {promptChars && (
-                                <h2 className="card-hanzi" lang="zh-Hant">
-                                  {current.text}
+                                <h2 className="card-hanzi" lang={chineseLang}>
+                                  {displayChinese(current.text)}
                                 </h2>
                               )}
                               {!promptChars && !promptPinyin && (
@@ -1887,6 +1892,9 @@ export function Studio({
                   <p>Turn your own vocabulary into flashcards.</p>
                 </div>
               </div>
+              <span className="mobile-workspace-mode">
+                {cloud ? "Cloud workspace" : "Local demo"}
+              </span>
             </footer>
           </div>
         )}
@@ -1925,7 +1933,7 @@ export function Studio({
           <label>
             Chinese text
             <textarea
-              lang="zh-Hant"
+              lang="zh"
               value={editDraft.text}
               onChange={(event) =>
                 setEditDraft((draft) => ({
@@ -1938,6 +1946,10 @@ export function Studio({
               disabled={editBusy}
             />
           </label>
+          <p className="small muted">
+            Edits use the original saved text. Your script preference changes
+            how it appears during study.
+          </p>
           <label>
             Pinyin
             <input
@@ -1977,7 +1989,7 @@ export function Studio({
           />
           <div className="small muted">
             Original transcript context
-            <p lang="zh-Hant">{editing?.context}</p>
+            <p lang={chineseLang}>{displayChinese(editing?.context || "")}</p>
           </div>
           {editError && (
             <p className="inline-error" role="alert">
@@ -2442,5 +2454,8 @@ export function Studio({
         </div>
       )}
     </div>
+  );
+  return (
+    <ChineseScriptProvider script={script}>{content}</ChineseScriptProvider>
   );
 }

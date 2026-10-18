@@ -970,3 +970,65 @@
 :root[data-theme="studio"] .mobile-nav {
   background: var(--surface);
 }
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.header-account-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.topbar .script-control {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.script-control select {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 0;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.sidebar .sidebar-mode {
+  display: flex;
+  margin-top: 14px;
+  justify-content: flex-start;
+  width: fit-content;
+}
+.mobile-workspace-mode {
+  display: none;
+}
+@media (max-width: 760px) {
+  .script-language {
+    display: none;
+  }
+  .topbar .script-control {
+    padding: 0;
+  }
+  .script-control select {
+    width: 62px;
+  }
+  .topbar .header-account-name {
+    max-width: 76px;
+  }
+  .topbar .header-account {
+    gap: 6px;
+  }
+  .mobile-workspace-mode {
+    display: block;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 11px;
+  }
+}

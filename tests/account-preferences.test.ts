@@ -151,6 +151,22 @@ describe("private account settings and backdrops", () => {
     expect((await imageGet()).status).toBe(401);
     expect(mocks.database).not.toHaveBeenCalled();
   });
+  it("defaults existing accounts to Traditional and persists the script for the current owner", async () => {
+    docs.set("user-a", { _id: "user-a", theme: "jade" });
+    docs.set("user-b", { _id: "user-b", chineseScript: "traditional" });
+    expect(await (await GET()).json()).toMatchObject({
+      chineseScript: "traditional",
+    });
+    expect(
+      await (
+        await PATCH(request("PATCH", { chineseScript: "simplified" }))
+      ).json(),
+    ).toMatchObject({ chineseScript: "simplified", theme: "jade" });
+    expect(await (await GET()).json()).toMatchObject({
+      chineseScript: "simplified",
+    });
+    expect(docs.get("user-b")?.chineseScript).toBe("traditional");
+  });
   it("rejects attempts to change ownership or bypass the image processor", async () => {
     expect(
       (await PATCH(request("PATCH", { theme: "rose", userId: "user-b" })))

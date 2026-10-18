@@ -151,6 +151,7 @@ export const preferencePatchSchema = z
     timeZone: timeZoneSchema.optional(),
     goalPromptDismissed: z.boolean().optional(),
     pauseOnLookup: z.boolean().optional(),
+    chineseScript: z.enum(["traditional", "simplified"]).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, "No preferences provided.");
@@ -161,6 +162,7 @@ export type Preferences = {
   timeZone: string;
   goalPromptDismissed: boolean;
   pauseOnLookup: boolean;
+  chineseScript: "traditional" | "simplified";
   backdrop: { url: string; width: number; height: number } | null;
   configured: boolean;
 };
@@ -170,6 +172,7 @@ export const defaultPreferences: Preferences = {
   timeZone: "UTC",
   goalPromptDismissed: false,
   pauseOnLookup: true,
+  chineseScript: "traditional",
   backdrop: null,
   configured: false,
 };

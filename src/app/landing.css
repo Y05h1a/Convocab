@@ -37,14 +37,6 @@
 .landing .button:hover {
   background: #bb1c29;
 }
-.landing-how-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #57565a;
-  text-decoration: none;
-  font-size: 13px;
-}
 .landing-hero {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -488,9 +480,6 @@
   .landing-nav {
     min-height: 78px;
     gap: 14px;
-  }
-  .landing-how-link {
-    display: none;
   }
   .landing .brand {
     font-size: 23px;
