@@ -59,7 +59,7 @@ export function AudioVisualizer({
     sync();
     void (async () => {
       try {
-        // Low-rate offline decoding bounds PCM memory for the 30-minute upload limit.
+        // Low-rate offline decoding bounds PCM memory for the 15-minute upload limit.
         // It never connects to the playback element or requests microphone access.
         if (!window.OfflineAudioContext)
           throw new Error("Audio decoding unavailable");

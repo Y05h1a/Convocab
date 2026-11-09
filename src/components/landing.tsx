@@ -45,6 +45,10 @@ export function Landing({ auth }: { auth: boolean }) {
             <span className="landing-caption">
               Your content. Your pace. Your vocabulary.
             </span>
+            <small className="landing-demo-note">
+              Demo · Contextual translations and audio uploads have limited
+              allowances.
+            </small>
           </div>
           <div
             className="landing-preview"
@@ -168,6 +172,25 @@ export function Landing({ auth }: { auth: boolean }) {
               </p>
             </article>
           </div>
+        </section>
+        <section
+          id="about"
+          className="landing-about"
+          aria-labelledby="about-title"
+        >
+          <h2 id="about-title">A little about Convocab.</h2>
+          <p>
+            Bring a captioned Mandarin video or a short recording. Follow along,
+            select a phrase to understand it, then save and practise the words
+            you want to remember.
+          </p>
+          <p>
+            This is a demo. Gemini translates phrases in context and creates
+            practice lessons; AssemblyAI transcribes audio, and Supadata can
+            help retrieve captions. Translations, generated lessons and uploads
+            have personal and shared limits. If an allowance runs out, you can
+            keep reviewing saved material.
+          </p>
         </section>
       </main>
       <footer className="landing-footer">

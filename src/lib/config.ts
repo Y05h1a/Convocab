@@ -1,9 +1,11 @@
 import "server-only";
 export function features() {
-  const auth = !!(
-    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
-    process.env.CLERK_SECRET_KEY
-  );
+  const auth =
+    process.env.LOCAL_PREVIEW !== "true" &&
+    !!(
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+      process.env.CLERK_SECRET_KEY
+    );
   const cloud = auth && !!process.env.MONGODB_URI;
   return {
     auth,

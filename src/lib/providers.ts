@@ -1,3 +1,4 @@
+import { providerError } from "./provider-errors";
 import "server-only";
 import { z } from "zod";
 import { HttpError } from "./http";
@@ -16,11 +17,7 @@ export async function speech(path: string, body?: object) {
     signal: AbortSignal.timeout(25000),
     cache: "no-store",
   });
-  if (!response.ok)
-    throw new HttpError(
-      502,
-      "The transcription service is unavailable. Please check the job again later.",
-    );
+  await providerError(response, "AssemblyAI");
   return response.json();
 }
 const transcriptSchema = z.object({
@@ -138,11 +135,7 @@ export async function translate(text: string, context: string) {
       }),
     },
   );
-  if (!response.ok)
-    throw new HttpError(
-      502,
-      "Translation is temporarily unavailable. Retry or enter your own meaning.",
-    );
+  await providerError(response, "Gemini");
   const data = await response.json();
   const output =
     data.candidates?.[0]?.content?.parts

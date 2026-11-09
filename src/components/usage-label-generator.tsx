@@ -9,10 +9,12 @@ import { useChinese } from "./chinese-script";
 export function UsageLabelGenerator({
   words,
   enabled,
+  blockedReason,
   onSaved,
 }: {
   words: Word[];
   enabled: boolean;
+  blockedReason?: string;
   onSaved: (words: Word[]) => void;
 }) {
   const chinese = useChinese();
@@ -59,14 +61,20 @@ export function UsageLabelGenerator({
           setResult("");
         }}
         title={
-          !enabled
+          blockedReason ||
+          (!enabled
             ? "Sign in with translation enabled to generate labels"
-            : "Suggest missing labels for saved words"
+            : "Suggest missing labels for saved words")
         }
       >
         <Sparkles size={16} />
         Suggest usage labels
       </Button>
+      {blockedReason && (
+        <small role="status" className="inline-error">
+          {blockedReason}
+        </small>
+      )}
       <Dialog
         open={open}
         onOpenChange={(next) => {
@@ -102,7 +110,7 @@ export function UsageLabelGenerator({
         </div>
         <p className="small muted">
           {selected.length} / 20 selected · Sends the selected words, meanings,
-          and short source excerpts to Gemini. One request per batch, up to 10
+          and short source excerpts to Gemini. One request per batch, up to 2
           batches per day. Correct suggestions using Edit.
         </p>
         {error && (
@@ -116,7 +124,7 @@ export function UsageLabelGenerator({
           </p>
         )}
         <Button
-          disabled={busy || !selected.length}
+          disabled={busy || !selected.length || !enabled}
           onClick={() => void generate()}
         >
           {busy ? "Generating labels…" : "Generate and save labels"}

@@ -1,6 +1,7 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-export default process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+export default process.env.LOCAL_PREVIEW !== "true" &&
+process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
 process.env.CLERK_SECRET_KEY
   ? clerkMiddleware()
   : () => NextResponse.next();

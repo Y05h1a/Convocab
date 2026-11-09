@@ -42,6 +42,13 @@ export async function database() {
           .createIndex({ userId: 1, name: 1 }, { unique: true }),
         db.collection("reviews").createIndex({ userId: 1, createdAt: -1 }),
         db
+          .collection("analyticsEvents")
+          .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        db.collection("analyticsEvents").createIndex({ receivedAt: 1 }),
+        db
+          .collection("youtubeCaptionCache")
+          .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        db
           .collection("usage")
           .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       ]);

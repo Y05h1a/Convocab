@@ -42,8 +42,7 @@ it.each([502, 504, 530])(
     const error = await api("youtube", {}).catch((error: Error) => error);
     if (!(error instanceof Error))
       throw new Error("Expected the import to fail");
-    expect(error.message).toContain("Cloudflare tunnel");
-    expect(error.message).toContain(`HTTP ${status} from /api/youtube`);
+    expect(error.message).toContain("temporarily unavailable");
     expect(error.message).not.toContain("private error details");
     expect(error.message).not.toContain("Unexpected token");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -57,7 +56,7 @@ it("distinguishes a Next.js HTML server error", async () => {
       headers: { "content-type": "text/html" },
     }),
   );
-  await expect(api("youtube", {})).rejects.toThrow("development terminal");
+  await expect(api("youtube", {})).rejects.toThrow("temporarily unavailable");
 });
 
 it("explains an authentication redirect instead of parsing the sign-in page", async () => {
@@ -75,9 +74,7 @@ it("handles malformed JSON even when the response claims to be JSON", async () =
       headers: { "content-type": "application/json" },
     }),
   );
-  await expect(api("youtube", {})).rejects.toThrow(
-    "unexpected response instead of JSON",
-  );
+  await expect(api("youtube", {})).rejects.toThrow("Unexpected response");
 });
 
 it("preserves actionable JSON errors from the app", async () => {

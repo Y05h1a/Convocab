@@ -90,6 +90,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("guest access", () => {
+  it.each([
+    { title: undefined, expected: "mandarin-chat" },
+    { title: "   ", expected: "mandarin-chat" },
+    { title: "  Morning conversation  ", expected: "Morning conversation" },
+  ])(
+    "stores an optional recording title or falls back to the filename",
+    async ({ title, expected }) => {
+      const response = await POST(
+        request("lessons", {
+          name: "mandarin-chat.mp3",
+          title,
+          size: 1000,
+          duration: 30,
+          consent: true,
+        }),
+        context("lessons"),
+      );
+      expect(response.status).toBe(200);
+      expect(lessons.insertOne.mock.calls[0][0].title).toBe(expected);
+    },
+  );
+
   it("rejects forged, expired and wrong-secret tokens", () => {
     const now = Date.now();
     const fresh = createGuestToken(secret, now);

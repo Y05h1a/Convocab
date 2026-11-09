@@ -40,6 +40,7 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
 async function dispatch(request: Request, ctx: Context) {
+  const requestStarted = performance.now();
   const { path } = await ctx.params;
   const [resource, id, action] = path;
   const userId = ["youtube", "lessons", "lookup", "guest-library"].includes(
@@ -113,11 +114,21 @@ async function dispatch(request: Request, ctx: Context) {
     );
   }
   if (resource === "lookup" && request.method === "POST") {
+    const setupFinished = performance.now();
     const body = lookupSchema.parse(await jsonBody(request));
     await validateContext();
+    const validated = performance.now();
     await guestLimited(userId, "lookups");
-    await limited(userId, "lookups", 150);
-    return Response.json(await translate(body.text, body.context));
+    await limited(userId, "lookups", 50);
+    const admitted = performance.now();
+    const result = await translate(body.text, body.context);
+    const completed = performance.now();
+    return Response.json(result, {
+      headers: {
+        "Cache-Control": "private, no-store",
+        "Server-Timing": `setup;dur=${(setupFinished - requestStarted).toFixed(1)}, validation;dur=${(validated - setupFinished).toFixed(1)}, quota;dur=${(admitted - validated).toFixed(1)}, gemini;dur=${(completed - admitted).toFixed(1)}`,
+      },
+    });
     async function validateContext() {
       const lesson =
         body.lessonId === "sample"
@@ -224,14 +235,14 @@ async function dispatch(request: Request, ctx: Context) {
       );
     const ext = extension(body.name);
     if (!ext) throw new HttpError(400, "Use MP3, WAV, or M4A audio.");
-    await limited(userId, "uploads", 10);
+    await limited(userId, "uploads", 2);
     await guestLimited(userId, "uploads");
     const lessonId = randomUUID();
     const doc = {
       _id: lessonId,
       id: lessonId,
       userId,
-      title: body.name.replace(/\.[^.]+$/, ""),
+      title: body.title || body.name.replace(/\.[^.]+$/, ""),
       status: "uploading" as const,
       duration: body.duration,
       segments: [],
@@ -298,8 +309,8 @@ async function dispatch(request: Request, ctx: Context) {
         throw new HttpError(
           400,
           guest
-            ? "Demo audio must be under 10 MB."
-            : "Audio must be under 50 MB.",
+            ? "File too large. Guests can upload audio up to 10 MB."
+            : "File too large. Choose audio up to 50 MB.",
         );
       const result = await get(lesson.uploadPath, { access: "private" });
       if (!result || result.statusCode !== 200)
@@ -327,7 +338,7 @@ async function dispatch(request: Request, ctx: Context) {
           400,
           guest
             ? "Demo audio must have a valid duration of no more than 5 minutes."
-            : "Audio must have a valid duration of no more than 30 minutes.",
+            : "Audio must have a valid duration of no more than 15 minutes.",
         );
       const claimed = await db.lessons.findOneAndUpdate(
         { id, userId, status: "uploading" },
@@ -364,16 +375,19 @@ async function dispatch(request: Request, ctx: Context) {
             },
           },
         );
-      } catch {
+      } catch (error) {
         // A timeout may occur after acceptance: never silently submit a second paid job.
         await db.lessons.updateOne(
           { id, userId },
           {
             $set: {
               status: "submission_unknown",
-              error: submitted
-                ? "The job was accepted but could not be saved. Contact the administrator to reconcile it."
-                : "The service did not confirm submission. Contact the administrator before trying another upload.",
+              error:
+                error instanceof HttpError
+                  ? error.message
+                  : submitted
+                    ? "The job was accepted but could not be saved. Contact the administrator to reconcile it."
+                    : "The service did not confirm submission. Contact the administrator before trying another upload.",
             },
           },
         );

@@ -93,11 +93,9 @@ describe("API ownership and retry contracts", () => {
       find: vi.fn().mockReturnValue({ toArray: async () => [bank] }),
     };
     const list = {
-      find: vi
-        .fn()
-        .mockReturnValue({
-          sort: () => ({ limit: () => ({ toArray: async () => [] }) }),
-        }),
+      find: vi.fn().mockReturnValue({
+        sort: () => ({ limit: () => ({ toArray: async () => [] }) }),
+      }),
     };
     mocks.collections.mockResolvedValue({
       banks,

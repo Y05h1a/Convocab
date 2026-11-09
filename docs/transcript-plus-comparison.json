@@ -1,0 +1,802 @@
+{
+  "checkedAt": "2026-11-06T22:48:24.131Z",
+  "versions": {
+    "direct": "1.3.1",
+    "plus": "2.0.3"
+  },
+  "timeoutMs": 12000,
+  "results": [
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8EXHCbzYHq0)",
+      "ms": 769,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"8EXHCbzYHq0\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 750,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (-PuMbqtnA3g)",
+      "ms": 811,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "plus",
+      "success": false,
+      "error": "No transcripts are available for the video with ID \"-PuMbqtnA3g\". This may be because the video does not have captions or the captions are not accessible.",
+      "ms": 787,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (UqPJ6575ff0)",
+      "ms": 993,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"UqPJ6575ff0\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 1298,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (rGdnm7XTpVA)",
+      "ms": 889,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"rGdnm7XTpVA\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 1435,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "direct",
+      "success": false,
+      "error": "No Chinese captions",
+      "ms": 119,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "plus",
+      "success": false,
+      "error": "No Chinese captions",
+      "ms": 974,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8bDDMBGFm_0)",
+      "ms": 774,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"8bDDMBGFm_0\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 766,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"8EXHCbzYHq0\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 893,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8EXHCbzYHq0)",
+      "ms": 805,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "plus",
+      "success": false,
+      "error": "No transcripts are available for the video with ID \"-PuMbqtnA3g\". This may be because the video does not have captions or the captions are not accessible.",
+      "ms": 844,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (-PuMbqtnA3g)",
+      "ms": 790,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"UqPJ6575ff0\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 810,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (UqPJ6575ff0)",
+      "ms": 788,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"rGdnm7XTpVA\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 897,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (rGdnm7XTpVA)",
+      "ms": 767,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "plus",
+      "success": false,
+      "error": "No Chinese captions",
+      "ms": 915,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "direct",
+      "success": false,
+      "error": "No Chinese captions",
+      "ms": 121,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "plus",
+      "success": false,
+      "error": "Transcripts are disabled for the video with ID \"8bDDMBGFm_0\". This may be due to the video owner disabling captions or the video not supporting transcripts.",
+      "ms": 707,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8bDDMBGFm_0)",
+      "ms": 756,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 146,
+      "success": true,
+      "ms": 324,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "plus",
+      "language": "zh-TW",
+      "cues": 146,
+      "success": true,
+      "ms": 958,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 175,
+      "success": true,
+      "ms": 233,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "plus",
+      "language": "zh-TW",
+      "cues": 175,
+      "success": true,
+      "ms": 865,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 108,
+      "success": false,
+      "error": "No Han text in returned captions",
+      "ms": 223,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "plus",
+      "language": "zh-TW",
+      "cues": 108,
+      "success": false,
+      "error": "No Han text in returned captions",
+      "ms": 857,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "plus",
+      "language": "zh-TW",
+      "cues": 146,
+      "success": true,
+      "ms": 1001,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 146,
+      "success": true,
+      "ms": 226,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "plus",
+      "language": "zh-TW",
+      "cues": 175,
+      "success": true,
+      "ms": 890,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 175,
+      "success": true,
+      "ms": 279,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "plus",
+      "language": "zh-TW",
+      "cues": 108,
+      "success": false,
+      "error": "No Han text in returned captions",
+      "ms": 857,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 108,
+      "success": false,
+      "error": "No Han text in returned captions",
+      "ms": 227,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

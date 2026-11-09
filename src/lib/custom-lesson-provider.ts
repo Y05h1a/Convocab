@@ -1,3 +1,4 @@
+import { providerError } from "./provider-errors";
 import "server-only";
 import {
   customContentSchema,
@@ -83,16 +84,7 @@ export async function generateCustomContent(
         }),
       },
     );
-    if (response.status === 429)
-      throw new HttpError(
-        429,
-        "Gemini's usage limit was reached. Revisit a saved lesson or try generating later.",
-      );
-    if (!response.ok)
-      throw new HttpError(
-        502,
-        "Gemini could not generate this lesson. You can retry later; another attempt may use additional quota.",
-      );
+    await providerError(response, "Gemini");
     const data = await response.json();
     const candidate = data.candidates?.[0];
     if (candidate?.finishReason && candidate.finishReason !== "STOP")

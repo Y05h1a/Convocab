@@ -2,15 +2,24 @@ import { z } from "zod";
 import { usageShape } from "./vocabulary-labels";
 import type { Segment } from "./types";
 export const MAX_BYTES = 50 * 1024 * 1024;
-export const MAX_SECONDS = 1800;
+export const MAX_SECONDS = 900;
 export const lessonTitleSchema = z
   .object({
     title: z.string().trim().min(1, "Enter a transcript name.").max(180),
   })
   .strict();
 export const fileSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .max(180, "Keep the title under 181 characters.")
+    .optional(),
   name: z.string().min(1).max(180),
-  size: z.number().int().positive().max(MAX_BYTES),
+  size: z
+    .number()
+    .int()
+    .positive()
+    .max(MAX_BYTES, "File too large. Choose audio up to 50 MB."),
   duration: z.number().positive().max(MAX_SECONDS),
   consent: z.literal(true),
 });

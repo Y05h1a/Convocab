@@ -1,10 +1,10 @@
 "use client";
+import { DemoUsage, useDemoUsage } from "./demo-usage";
 import { SourceIllustration } from "./source-illustration";
 import { AudioVisualizer } from "./audio-visualizer";
 import { TranscriptCopy } from "./transcript-copy";
 import { LookupPanel } from "./lookup-panel";
 import type { LookupAnchor } from "@/lib/lookup-position";
-import { UsageLabelGenerator } from "./usage-label-generator";
 import { VocabularyUsageEditor, VocabularyUsageTags } from "./vocabulary-usage";
 import {
   registers,
@@ -20,7 +20,8 @@ import { ChineseScriptProvider } from "./chinese-script";
 import { chineseText, type ChineseScript } from "@/lib/chinese-script";
 import { GUEST_BYTES, GUEST_SECONDS } from "@/lib/guest-limits";
 import { upload } from "@vercel/blob/client";
-import { pinyin } from "pinyin-pro";
+import dynamic from "next/dynamic";
+import { createLookupCache } from "@/lib/lookup-cache";
 import {
   ArrowRight,
   ArrowLeft,
@@ -54,11 +55,10 @@ import { Dialog } from "./ui/dialog";
 import { YouTubePlayer, type YouTubeControls } from "./youtube-player";
 import { LessonTitle } from "./lesson-title";
 import { Appearance } from "./appearance";
-import { CustomLessons } from "./custom-lessons";
 import { usePreferences, useGoalProgress } from "./use-preferences";
 import { GoalCard, GoalsView, GoalOnboarding } from "./goals";
 import { ListeningLibrary } from "./listening-library";
-import { youtubeId } from "@/lib/youtube";
+import { youtubeId } from "@/lib/youtube-url";
 import { sample, sampleMeanings, demoLibrary } from "@/lib/sample";
 import {
   activeSegment,
@@ -72,6 +72,7 @@ import {
 import { timestamp, cn } from "@/lib/utils";
 import { readTranscriptSelection } from "@/lib/transcript-selection";
 import { api } from "@/lib/api-client";
+import { trackAnalytics } from "@/lib/analytics-client";
 import type {
   Bank,
   Features,
@@ -80,6 +81,16 @@ import type {
   Segment,
   Word,
 } from "@/lib/types";
+
+const UsageLabelGenerator = dynamic(() =>
+  import("./usage-label-generator").then(
+    (module) => module.UsageLabelGenerator,
+  ),
+);
+const CustomLessons = dynamic(
+  () => import("./custom-lessons").then((module) => module.CustomLessons),
+  { loading: () => <p role="status">Opening lessons…</p> },
+);
 
 const message = (error: unknown) =>
   error instanceof Error
@@ -125,6 +136,7 @@ export function Studio({
     structuredClone(demoLibrary),
   );
   const [loaded, setLoaded] = useState(false);
+  const allowance = useDemoUsage(online, loaded);
   const [loadError, setLoadError] = useState("");
   const [view, setView] = useState<
     "learn" | "listen" | "bank" | "review" | "goals" | "custom"
@@ -182,8 +194,15 @@ export function Studio({
   const [editError, setEditError] = useState("");
   const [lookupError, setLookupError] = useState("");
   const lookupVersion = useRef(0);
+  const lookupCache =
+    useRef(
+      createLookupCache<
+        { meaning: string; pinyin: string } & VocabularyUsage
+      >(),
+    );
   const [uploadOpen, setUploadOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [uploadTitle, setUploadTitle] = useState("");
   const [consent, setConsent] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -213,12 +232,20 @@ export function Studio({
   const chineseLang = script === "simplified" ? "zh-Hans" : "zh-Hant";
   const goalStats = useGoalProgress(preferences, library.words);
   const guestSessionRequest = useRef<Promise<unknown> | null>(null);
+  const guestSessionExpires = useRef(0);
   async function ensureGuest() {
-    if (cloud) return;
+    if (cloud || guestSessionExpires.current > Date.now() + 60_000) return;
     if (!guestSessionRequest.current)
-      guestSessionRequest.current = api("guest/session", {}).finally(() => {
-        guestSessionRequest.current = null;
-      });
+      guestSessionRequest.current = api<{ expiresAt: string }>(
+        "guest/session",
+        {},
+      )
+        .then((session) => {
+          guestSessionExpires.current = Date.parse(session.expiresAt) || 0;
+        })
+        .finally(() => {
+          guestSessionRequest.current = null;
+        });
     await guestSessionRequest.current;
   }
 
@@ -373,6 +400,7 @@ export function Studio({
     window.speechSynthesis.speak(utterance);
   }
   function navigate(next: typeof view) {
+    trackAnalytics("workspace_view", next);
     if (next !== "listen") {
       lookupVersion.current++;
       setSelection(null);
@@ -449,11 +477,23 @@ export function Studio({
         : null,
     );
     setSelection(selected);
+    trackAnalytics("lookup_requested");
     setMeaning("");
     setUsage({});
-    setPronunciation(pinyin(selected.text));
+    setPronunciation("");
     setLookupError("");
+    setLookupBusy(false);
     const version = ++lookupVersion.current;
+    let providerPronunciation = false;
+    void import("pinyin-pro")
+      .then(({ pinyin }) => {
+        if (version === lookupVersion.current && !providerPronunciation)
+          setPronunciation(pinyin(selected.text));
+      })
+      .catch(() => {
+        /* A provider response or manual entry can still supply pinyin. */
+      });
+    const cacheKey = JSON.stringify(selected);
     if (!online || !features.lookup) {
       setMeaning(sampleMeanings[selected.text] || "");
       setLookupError(
@@ -463,13 +503,26 @@ export function Studio({
       );
       return;
     }
+    if (allowance.blocked("lookups") && !lookupCache.current.has(cacheKey)) {
+      trackAnalytics("limit_reached", "lookup");
+      setLookupError(
+        allowance.reason("lookups") ||
+          "Gemini allowance used. Enter your own meaning.",
+      );
+      return;
+    }
     setLookupBusy(true);
     try {
-      await ensureGuest();
-      const result = await api<
-        { meaning: string; pinyin: string } & VocabularyUsage
-      >("lookup", selected);
+      const result = await lookupCache.current.get(cacheKey, async () => {
+        await ensureGuest();
+        return api<{ meaning: string; pinyin: string } & VocabularyUsage>(
+          "lookup",
+          selected,
+        );
+      });
       if (version === lookupVersion.current) {
+        trackAnalytics("translation_received");
+        providerPronunciation = true;
         setMeaning(result.meaning);
         setPronunciation(result.pinyin);
         setUsage({
@@ -534,6 +587,7 @@ export function Studio({
         words: [word, ...current.words.filter((w) => w.id !== word.id)],
       }));
       setSelection((current) => (current === selection ? null : current));
+      trackAnalytics("phrase_saved");
       setNotice(
         cloud
           ? "Phrase saved to your word bank."
@@ -703,10 +757,12 @@ export function Studio({
     try {
       if (!cloud && file.size > GUEST_BYTES)
         throw new Error(
-          "Demo recordings must be under 10 MB. Sign in for recordings up to 50 MB.",
+          "File too large. Guests can upload up to 10 MB; sign in for 50 MB.",
         );
-      if (!extension(file.name) || file.size > MAX_BYTES)
-        throw new Error("Choose an MP3, WAV, or M4A file under 50 MB.");
+      if (file.size > MAX_BYTES)
+        throw new Error("File too large. Choose audio up to 50 MB.");
+      if (!extension(file.name))
+        throw new Error("Choose an MP3, WAV, or M4A file.");
       const duration = await new Promise<number>((resolve, reject) => {
         const el = document.createElement("audio");
         const url = URL.createObjectURL(file);
@@ -736,15 +792,16 @@ export function Studio({
       });
       if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_SECONDS)
         throw new Error(
-          "Choose a playable recording no longer than 30 minutes.",
+          "Choose a playable recording no longer than 15 minutes.",
         );
       if (!cloud && duration > GUEST_SECONDS)
         throw new Error(
-          "Demo recordings can be up to 5 minutes. Sign in for recordings up to 30 minutes.",
+          "Demo recordings can be up to 5 minutes. Sign in for recordings up to 15 minutes.",
         );
       await ensureGuest();
       const created = await api<Lesson & { uploadPath: string }>("lessons", {
         name: file.name,
+        title: uploadTitle.trim() || undefined,
         size: file.size,
         duration,
         consent,
@@ -766,6 +823,7 @@ export function Studio({
         onUploadProgress: ({ percentage }) => setUploadProgress(percentage),
       });
       const started = await api<Lesson>(`lessons/${created.id}/start`, {});
+      trackAnalytics("audio_submitted");
       setLibrary((current) => ({
         ...current,
         lessons: current.lessons.map((l) =>
@@ -774,6 +832,7 @@ export function Studio({
       }));
       setUploadOpen(false);
       setFile(null);
+      setUploadTitle("");
       setConsent(false);
       openLesson(started);
     } catch (error) {
@@ -836,6 +895,7 @@ export function Studio({
         reviews: [...current.reviews.filter((r) => r.id !== result.id), result],
       }));
       setResults((current) => [...current, result.correct]);
+      trackAnalytics("review_answered");
       setRevealed(false);
       setCardIndex((index) => index + 1);
     } catch (error) {
@@ -970,7 +1030,7 @@ export function Studio({
             <Appearance settings={preferences} />
             <label
               className="language-pill script-control"
-              title="Choose Traditional or Simplified Chinese. No AI credits used."
+              title="Choose Traditional or Simplified Chinese. No translation requests needed."
             >
               <span className="script-language">Mandarin</span>
               <select
@@ -995,6 +1055,11 @@ export function Studio({
             )}
           </div>
         </header>
+        <DemoUsage
+          rows={allowance.rows}
+          online={online}
+          unavailable={allowance.unavailable}
+        />
         <div className="mobile-nav">
           {nav.map((item) => (
             <button
@@ -1053,7 +1118,10 @@ export function Studio({
                 {view === "custom" && (
                   <CustomLessons
                     cloud={cloud}
-                    canGenerate={features.lookup}
+                    blockedReason={allowance.reason("custom-lessons")}
+                    canGenerate={
+                      features.lookup && !allowance.blocked("custom-lessons")
+                    }
                     library={library}
                   />
                 )}
@@ -1118,7 +1186,7 @@ export function Studio({
                         </p>
                         <small className="source-detail">
                           {cloud
-                            ? "MP3, WAV, M4A · up to 30 min · 50 MB"
+                            ? "MP3, WAV, M4A · up to 15 min · 50 MB"
                             : "MP3, WAV, M4A · demo: 5 min · 10 MB"}
                         </small>
                       </article>
@@ -1540,7 +1608,12 @@ export function Studio({
                     <div className="usage-filters">
                       <UsageLabelGenerator
                         words={filtered}
-                        enabled={cloud && features.lookup}
+                        blockedReason={allowance.reason("usage-label batches")}
+                        enabled={
+                          cloud &&
+                          features.lookup &&
+                          !allowance.blocked("usage-label batches")
+                        }
                         onSaved={(words) =>
                           setLibrary((old) => ({
                             ...old,
@@ -2182,12 +2255,21 @@ export function Studio({
             captions cannot be imported. Selected text uses your normal
             translation allowance.
           </p>
+          {allowance.reason("youtube-imports") && (
+            <p role="status" className="inline-error">
+              {allowance.reason("youtube-imports")}
+            </p>
+          )}
           {youtubeError && (
             <p className="inline-error" role="alert">
               {youtubeError}
             </p>
           )}
-          <Button disabled={youtubeBusy || !online}>
+          <Button
+            disabled={
+              youtubeBusy || !online || allowance.blocked("youtube-imports")
+            }
+          >
             {youtubeBusy ? (
               <>
                 <LoaderCircle className="spin" size={16} />
@@ -2207,7 +2289,7 @@ export function Studio({
         title="Bring your own audio"
         description={
           cloud
-            ? "A Mandarin recording up to 30 minutes and 50 MB."
+            ? "A Mandarin recording up to 15 minutes and 50 MB."
             : "Try one Mandarin recording per day, up to 5 minutes and 10 MB."
         }
       >
@@ -2229,6 +2311,18 @@ export function Studio({
               required
             />
           </label>
+          <label>
+            Recording title (optional)
+            <input
+              value={uploadTitle}
+              onChange={(event) => setUploadTitle(event.target.value)}
+              maxLength={180}
+              placeholder={
+                file?.name.replace(/\.[^.]+$/, "") || "Defaults to the filename"
+              }
+              disabled={uploading}
+            />
+          </label>
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -2245,6 +2339,15 @@ export function Studio({
             when you request a translation. Delete a recording from your library
             when you no longer need it.
           </p>
+          <p className="small muted">
+            {cloud ? "2 uploads/day" : "1 upload/day"} · Limited shared
+            AssemblyAI budget.
+          </p>
+          {allowance.reason("uploads") && (
+            <p role="status" className="inline-error">
+              {allowance.reason("uploads")}
+            </p>
+          )}
           {uploadError && (
             <p role="alert" className="inline-error">
               {uploadError}
@@ -2262,7 +2365,12 @@ export function Studio({
           )}
           <Button
             disabled={
-              uploading || !consent || !file || !online || !features.upload
+              uploading ||
+              !consent ||
+              !file ||
+              !online ||
+              !features.upload ||
+              allowance.blocked("uploads")
             }
           >
             {uploading ? (

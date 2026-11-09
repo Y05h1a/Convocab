@@ -76,7 +76,7 @@ describe("YouTube lesson storage", () => {
   });
   it("stores a ready YouTube lesson without an audio upload or provider job", async () => {
     await importYouTubeLesson("user-a", input);
-    expect(mocks.limited).toHaveBeenCalledWith("user-a", "youtube-imports", 10);
+    expect(mocks.limited).toHaveBeenCalledWith("user-a", "youtube-imports", 3);
     expect(mocks.retrieve).toHaveBeenCalledWith("abcdefghijk");
     const reservation = mocks.updateOne.mock.calls[0][1];
     expect(reservation.$set).toMatchObject({

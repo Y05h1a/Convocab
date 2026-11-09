@@ -1,6 +1,7 @@
 "use client";
 import { ExternalLink, Captions } from "lucide-react";
 import { youtubePlaybackError } from "@/lib/youtube-playback";
+import { trackAnalytics } from "@/lib/analytics-client";
 import {
   useEffect,
   useRef,
@@ -31,6 +32,7 @@ type YouTubeAPI = {
       events: {
         onReady: () => void;
         onError: (event: { data: number }) => void;
+        onStateChange: (event: { data: number }) => void;
       };
     },
   ) => Player;
@@ -116,6 +118,10 @@ export function YouTubePlayer({
           height: "100%",
           playerVars: { origin: window.location.origin, playsinline: 1 },
           events: {
+            onStateChange(event) {
+              if (!disposed && event.data === 1)
+                trackAnalytics("playback_started");
+            },
             onReady() {
               if (disposed || playbackFailed || !instance) return;
               player.current = instance;

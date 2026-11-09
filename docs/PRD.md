@@ -56,7 +56,7 @@ The `MVP-*` identifiers below apply to this revision and are distinct from the o
 ### MVP-02 — Audio upload and transcription
 
 - Accept MP3, WAV, and M4A recordings with an explicit confirmation that the user has permission to upload and process them.
-- Enforce signed-in limits of 30 minutes and 50 MB per recording, and guest limits of 5 minutes and 10 MB.
+- Enforce signed-in limits of 15 minutes and 50 MB per recording, and guest limits of 5 minutes and 10 MB.
 - Upload directly to private Vercel Blob using scoped authorization. Verify stored size and audio metadata server-side before transcription.
 - Request asynchronous Mandarin transcription from AssemblyAI using a temporary, recording-scoped media URL. Poll status while the transcript is open and reconcile it when reopened.
 - Represent uploading, submitting, processing, ready, failed, and uncertain submission states. Do not automatically resubmit an ambiguous provider request that may already have been accepted.
@@ -190,11 +190,11 @@ These limits describe application behavior at this baseline, not purchased entit
 
 | Action | Signed-in account | Guest session |
 | --- | --- | --- |
-| Upload reservation | 10/day; 30 minutes / 50 MB per recording | 1/day; 5 minutes / 10 MB per recording |
-| YouTube import | 10 new attempts/day | 3 attempts/day |
-| Translation lookup | 150/day | 20/day |
-| New generated lesson | 5 attempts/day | Unavailable |
-| Usage-label generation | 10 batches/day, up to 20 entries per batch | Unavailable |
+| Upload reservation | 2/day; 15 minutes / 50 MB per recording | 1/day; 5 minutes / 10 MB per recording |
+| YouTube import | 3 new attempts/day | 3 attempts/day |
+| Translation lookup | 50/day | 10/day |
+| New generated lesson | 2 attempts/day | Unavailable |
+| Usage-label generation | 2 batches/day, up to 20 entries per batch | Unavailable |
 | Vocabulary save / bank creation | 300 saves/day / 30 bank requests/day | Browser-local operations |
 | Backdrop upload | 20 attempts/day | Browser-local processing |
 
@@ -264,3 +264,5 @@ Before expanding use, prioritize broader pagination, account-wide data deletion,
 - [YouTube import](../src/lib/youtube-lessons.ts) and [caption adapters](../src/lib/youtube-captions.ts).
 - [Generated lessons](../src/lib/custom-lessons.ts), [usage labels](../src/lib/word-usage.ts), and [preferences](../src/lib/preferences.ts).
 - [Script conversion](../src/lib/chinese-script.ts), [guest cleanup](../src/lib/guest-cleanup.ts), and [automated tests](../tests).
+
+Public demo limits also include shared daily/monthly budgets. See [pilot-budget.md](pilot-budget.md); saved material remains accessible when AI allowances are exhausted.

@@ -8,3 +8,4 @@ dist/
 tmp/
 playwright-report/
 test-results/
+.local/

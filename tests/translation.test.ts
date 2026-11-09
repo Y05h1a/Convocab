@@ -13,27 +13,25 @@ it.each([
   async (labels) => {
     vi.stubEnv("GEMINI_API_KEY", "test-key");
     vi.stubEnv("GEMINI_MODEL", "test-model");
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        Response.json({
-          candidates: [
-            {
-              content: {
-                parts: [
-                  {
-                    text: JSON.stringify({
-                      meaning: "tea",
-                      pinyin: "chá",
-                      ...labels,
-                    }),
-                  },
-                ],
-              },
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    meaning: "tea",
+                    pinyin: "chá",
+                    ...labels,
+                  }),
+                },
+              ],
             },
-          ],
-        }),
-      );
+          },
+        ],
+      }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const result = await translate("茶", "一杯茶");
     expect(result.meaning).toBe("tea");

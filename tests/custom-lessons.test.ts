@@ -139,7 +139,7 @@ describe("saved custom lessons", () => {
     expect(first.status).toBe("ready");
     expect(first.content).toEqual(content);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
-    expect(mocks.usage).toHaveBeenCalledTimes(1);
+    expect(mocks.usage).toHaveBeenCalledTimes(3);
     expect(first).not.toHaveProperty("userId");
     expect(first).not.toHaveProperty("attempt");
     delete process.env.GEMINI_API_KEY;
@@ -265,7 +265,7 @@ describe("saved custom lessons", () => {
     await vi.waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(1));
     const pending = await createCustomLesson("user-a", input);
     expect(pending.status).toBe("generating");
-    expect(mocks.usage).toHaveBeenCalledTimes(1);
+    expect(mocks.usage).toHaveBeenCalledTimes(3);
     finish(content);
     await first;
     expect((await getCustomLesson("user-a", pending.id)).status).toBe("ready");

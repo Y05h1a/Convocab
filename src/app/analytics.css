@@ -1,0 +1,120 @@
+.analytics-choice {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  /* Lookup panels (30) and dialogs (40+) must remain above this notice. */
+  z-index: 20;
+  font: 13px/1.5 system-ui;
+  max-width: min(390px, calc(100vw - 24px));
+  color: #172b28;
+}
+.analytics-choice-panel {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #cbd8d3;
+  border-radius: 14px;
+  box-shadow: 0 4px 24px #0002;
+}
+/* Leave both the sidebar and footer Help controls accessible on Learn. */
+@media (min-width: 761px) {
+  .analytics-choice[data-page="/learn"] {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+/* Dialogs can live inside their own stacking contexts. Keep the optional notice
+   out of the way while learning controls are open, without changing consent. */
+body:has(.lookup-panel, [role="dialog"]) .analytics-choice {
+  visibility: hidden;
+}
+.analytics-choice-panel p {
+  margin: 8px 0;
+}
+.analytics-choice button,
+.analytics-dashboard button,
+.analytics-dashboard select,
+.analytics-dashboard input {
+  padding: 8px 12px;
+  border: 1px solid #b5c7c0;
+  border-radius: 8px;
+  background: #fff;
+  color: #173e33;
+  cursor: pointer;
+}
+.analytics-choice-panel div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.analytics-choice-panel button:first-child {
+  background: #173e33;
+  color: #fff;
+}
+.analytics-settings {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.analytics-dashboard {
+  max-width: 1000px;
+  margin: auto;
+  padding: 36px 20px 80px;
+  font: 15px/1.6 system-ui;
+  color: #203930;
+  background: #f7faf8;
+  min-height: 100vh;
+}
+.analytics-dashboard h1 {
+  font-size: 30px;
+  margin: 20px 0 8px;
+}
+.analytics-dashboard h2 {
+  font-size: 19px;
+  margin-bottom: 8px;
+}
+.analytics-dashboard p {
+  margin: 10px 0;
+}
+.analytics-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.analytics-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.analytics-dashboard section {
+  border: 1px solid #d9e3dd;
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 14px 0;
+}
+.analytics-cards section {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.analytics-cards strong {
+  font-size: 32px;
+}
+.analytics-dashboard progress {
+  width: 100%;
+  accent-color: #28765d;
+}
+.analytics-dashboard table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.analytics-dashboard th,
+.analytics-dashboard td {
+  padding: 8px;
+  border-bottom: 1px solid #e3eae6;
+}
+.analytics-dashboard input {
+  max-width: 100%;
+}

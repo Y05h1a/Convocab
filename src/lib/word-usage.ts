@@ -1,3 +1,4 @@
+import { providerError } from "./provider-errors";
 import "server-only";
 import { z } from "zod";
 import { collections, publicDoc } from "./db";
@@ -37,7 +38,7 @@ export async function generateWordUsage(userId: string, input: unknown) {
       503,
       "Usage suggestions are not configured. You can still edit labels yourself.",
     );
-  await limited(userId, "usage-label batches", 10);
+  await limited(userId, "usage-label batches", 2);
   let output: z.infer<typeof resultSchema>;
   try {
     const response = await fetch(
@@ -109,12 +110,7 @@ export async function generateWordUsage(userId: string, input: unknown) {
         }),
       },
     );
-    if (response.status === 429)
-      throw new HttpError(
-        429,
-        "Gemini's usage limit was reached. Try again later.",
-      );
-    if (!response.ok) throw new Error("Provider failed");
+    await providerError(response, "Gemini");
     const data = await response.json();
     const candidate = data.candidates?.[0];
     if (candidate?.finishReason && candidate.finishReason !== "STOP")

@@ -27,7 +27,7 @@ export async function guestLimited(
   action: "uploads" | "youtube" | "lookups",
 ) {
   if (!isGuest(userId)) return;
-  const limits = { uploads: [1, 10], youtube: [3, 30], lookups: [20, 200] };
+  const limits = { uploads: [1, 10], youtube: [3, 30], lookups: [10, 200] };
   try {
     await limited(userId, `guest-${action}`, limits[action][0]);
     await limited("guest-shared-budget", `guest-${action}`, limits[action][1]);
@@ -35,7 +35,7 @@ export async function guestLimited(
     if (error instanceof HttpError && error.status === 429)
       throw new HttpError(
         429,
-        "The demo allowance for this feature has been reached. You can keep studying existing transcripts, or sign in to use your account allowance.",
+        `${action === "uploads" ? "AssemblyAI audio" : action === "lookups" ? "Gemini translation" : "YouTube caption"} guest allowance used. Try tomorrow (Pacific time) or study saved material.`,
       );
     throw error;
   }

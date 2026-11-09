@@ -182,7 +182,7 @@ export async function createCustomLesson(userId: string, input: unknown) {
     throw error;
   }
   try {
-    await limited(userId, "custom-lessons", 5);
+    await limited(userId, "custom-lessons", 2);
     const content = await generateCustomContent(words, options);
     const doc = await lessons.findOneAndUpdate(
       { ...key, attempt, status: "generating" },

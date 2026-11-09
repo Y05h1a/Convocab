@@ -1,3 +1,6 @@
+import { providerError } from "./provider-errors";
+import { usageCount } from "./http";
+import { usageDay } from "./usage-policy";
 import "server-only";
 import {
   fetchTranscript,
@@ -12,6 +15,7 @@ import {
 } from "./youtube";
 import { mandarin } from "./mandarin";
 import type { Segment } from "./types";
+import { cachedYouTubeCaptions } from "./caption-cache";
 
 const chinese = /^(zh|cmn)(-|$)/i;
 const rowsSchema = z
@@ -177,10 +181,7 @@ async function supadata(videoId: string) {
       redirect: "error",
     });
     if (response.status === 429 || response.status === 402)
-      throw new HttpError(
-        503,
-        "Caption retrieval has reached its service limit. Try an already imported lesson or try again later.",
-      );
+      await providerError(response, "Supadata");
     if (response.status === 401 || response.status === 403)
       throw new HttpError(
         503,
@@ -198,6 +199,15 @@ async function supadata(videoId: string) {
     };
   };
   const resolveResult = async (endpoint: URL) => {
+    const configured = Number(process.env.SUPADATA_MONTHLY_CAP ?? "100");
+    const cap =
+      Number.isSafeInteger(configured) && configured >= 0 ? configured : 100;
+    await usageCount(
+      "shared:supadata:" + usageDay().slice(0, 7),
+      cap,
+      "Supadata monthly caption allowance used. Open an existing lesson or upload audio.",
+      35,
+    );
     let { status, data } = await get(endpoint);
     if (status === 202) {
       const job = z.object({ jobId: z.string().min(1).max(200) }).parse(data);
@@ -245,6 +255,13 @@ async function supadata(videoId: string) {
 export async function retrieveYouTubeCaptions(videoId: string) {
   if (!/^[\w-]{11}$/.test(videoId))
     throw new HttpError(400, "Invalid YouTube video ID.");
+  // Explicit provider test mode must neither read nor populate the shared cache.
+  if (process.env.YOUTUBE_FORCE_SUPADATA === "true")
+    return retrieveUncached(videoId);
+  return cachedYouTubeCaptions(videoId, () => retrieveUncached(videoId));
+}
+
+async function retrieveUncached(videoId: string) {
   const forceSupadata = process.env.YOUTUBE_FORCE_SUPADATA === "true";
   if (!forceSupadata) {
     try {

@@ -24,15 +24,15 @@ describe("playback alignment", () => {
   });
 });
 describe("input boundaries", () => {
-  it("accepts exactly thirty minutes but rejects longer recordings", () => {
+  it("accepts exactly fifteen minutes but rejects longer recordings", () => {
     const file = {
       name: "test.mp3",
       size: 1000,
-      duration: 1800,
+      duration: 900,
       consent: true,
     };
     expect(fileSchema.safeParse(file).success).toBe(true);
-    expect(fileSchema.safeParse({ ...file, duration: 1800.1 }).success).toBe(
+    expect(fileSchema.safeParse({ ...file, duration: 900.1 }).success).toBe(
       false,
     );
   });
@@ -40,7 +40,15 @@ describe("input boundaries", () => {
     expect(
       fileSchema.safeParse({
         name: "a.mp3",
-        size: 51 * 1024 * 1024,
+        size: 50 * 1024 * 1024,
+        duration: 900,
+        consent: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      fileSchema.safeParse({
+        name: "a.mp3",
+        size: 50 * 1024 * 1024 + 1,
         duration: 1,
         consent: true,
       }).success,

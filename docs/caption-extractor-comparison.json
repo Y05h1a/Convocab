@@ -1,0 +1,1233 @@
+{
+  "checkedAt": "2026-11-06T22:39:20.168Z",
+  "versions": {
+    "direct": "1.3.1",
+    "youtubejs": "18.3.0"
+  },
+  "timeoutMs": 12000,
+  "retrievePlayer": true,
+  "results": [
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8EXHCbzYHq0)",
+      "ms": 786,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "The Rise of the Chinese \"Passport Bros\"? Chinese Guy Seeks a Wife in Vietnam! - Intermediate Chinese",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1545,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (-PuMbqtnA3g)",
+      "ms": 726,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "HSK 3.0 Standard - Level 3 - FULL COURSE - 500 Vocabulary & Sentence Examples - with 2026 Update",
+      "playability": "UNPLAYABLE",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1467,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (UqPJ6575ff0)",
+      "ms": 874,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Hiking in Taiwan | Easy Mandarin 127",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1244,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (rGdnm7XTpVA)",
+      "ms": 935,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Things You Must Know Before Learning Chinese | Easy Mandarin 126",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1469,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "direct",
+      "success": false,
+      "error": "No Chinese captions",
+      "ms": 119,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Ultimate Guide to Taiwanese Culture: Festivals, Food & Hidden Spots in Taipei (Compilation)",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "en",
+          "kind": "asr"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1239,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8bDDMBGFm_0)",
+      "ms": 1068,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Unlock Fluid Taiwan Mandarin: The Power of the \"一... 就...\" (As Soon As) Pattern",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1434,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "The Rise of the Chinese \"Passport Bros\"? Chinese Guy Seeks a Wife in Vietnam! - Intermediate Chinese",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1449,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "8EXHCbzYHq0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8EXHCbzYHq0)",
+      "ms": 836,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "HSK 3.0 Standard - Level 3 - FULL COURSE - 500 Vocabulary & Sentence Examples - with 2026 Update",
+      "playability": "UNPLAYABLE",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1145,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinCorner2",
+      "videoId": "-PuMbqtnA3g",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (-PuMbqtnA3g)",
+      "ms": 678,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Hiking in Taiwan | Easy Mandarin 127",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1307,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "UqPJ6575ff0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (UqPJ6575ff0)",
+      "ms": 810,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Things You Must Know Before Learning Chinese | Easy Mandarin 126",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1240,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "EasyMandarin",
+      "videoId": "rGdnm7XTpVA",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (rGdnm7XTpVA)",
+      "ms": 911,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Ultimate Guide to Taiwanese Culture: Festivals, Food & Hidden Spots in Taipei (Compilation)",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "en",
+          "kind": "asr"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1279,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "KYoOuljprCQ",
+      "provider": "direct",
+      "success": false,
+      "error": "No Chinese captions",
+      "ms": 124,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Unlock Fluid Taiwan Mandarin: The Power of the \"一... 就...\" (As Soon As) Pattern",
+      "playability": "OK",
+      "success": false,
+      "error": "Transcript panel not found. Video likely has no transcript.",
+      "ms": 1264,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "TaiwanMandarinMavis",
+      "videoId": "8bDDMBGFm_0",
+      "provider": "direct",
+      "success": false,
+      "error": "[YoutubeTranscript] 🚨 Transcript is disabled on this video (8bDDMBGFm_0)",
+      "ms": 684,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/watch",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 146,
+      "success": true,
+      "ms": 309,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Connect with Taiwanese People: Use Precise Words | Walk & Learn | Heritage Learners",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "zh-TW"
+        },
+        {
+          "language": "en-US"
+        },
+        {
+          "language": "fr"
+        },
+        {
+          "language": "de-DE"
+        },
+        {
+          "language": "ja"
+        },
+        {
+          "language": "ko"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1804,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 175,
+      "success": true,
+      "ms": 262,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Dogs = Kids? Dog Culture un Taiwan| Chengyu idioms in Real Conversation | Taiwanese Mandarin",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "zh-TW"
+        },
+        {
+          "language": "en-US"
+        },
+        {
+          "language": "en-US",
+          "kind": "asr"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1406,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 108,
+      "success": false,
+      "error": "No Han text in returned captions",
+      "ms": 235,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "(Relax & Learn) Speak Taiwanese Mandarin on a Hiking Trail | Easy Conversation (beginner & TOCFL A1)",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "zh-TW"
+        },
+        {
+          "language": "de-DE"
+        },
+        {
+          "language": "ja"
+        },
+        {
+          "language": "ko"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1463,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Connect with Taiwanese People: Use Precise Words | Walk & Learn | Heritage Learners",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "zh-TW"
+        },
+        {
+          "language": "en-US"
+        },
+        {
+          "language": "fr"
+        },
+        {
+          "language": "de-DE"
+        },
+        {
+          "language": "ja"
+        },
+        {
+          "language": "ko"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1468,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "I4UujfsHTIc",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 146,
+      "success": true,
+      "ms": 236,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "Dogs = Kids? Dog Culture un Taiwan| Chengyu idioms in Real Conversation | Taiwanese Mandarin",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "zh-TW"
+        },
+        {
+          "language": "en-US"
+        },
+        {
+          "language": "en-US",
+          "kind": "asr"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1294,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "S4URAh3L96w",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 175,
+      "success": true,
+      "ms": 214,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "youtubejs",
+      "stage": "transcript",
+      "title": "(Relax & Learn) Speak Taiwanese Mandarin on a Hiking Trail | Easy Conversation (beginner & TOCFL A1)",
+      "playability": "OK",
+      "tracks": [
+        {
+          "language": "zh-TW"
+        },
+        {
+          "language": "de-DE"
+        },
+        {
+          "language": "ja"
+        },
+        {
+          "language": "ko"
+        }
+      ],
+      "success": false,
+      "error": "Request to https://www.youtube.com/youtubei/v1/get_transcript?prettyPrint=false&alt=json failed with status code 400",
+      "ms": 1401,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/config",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/iframe_api",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/s/player/a5c2aafe/player_es6.vflset/en_US/base.js",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/next",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/get_transcript",
+          "status": 400
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "channel": "MandarinWithMissLin",
+      "videoId": "8pKLK1V03qg",
+      "provider": "direct",
+      "language": "zh-TW",
+      "cues": 108,
+      "success": false,
+      "error": "No Han text in returned captions",
+      "ms": 236,
+      "requests": [
+        {
+          "host": "www.youtube.com",
+          "path": "/youtubei/v1/player",
+          "status": 200
+        },
+        {
+          "host": "www.youtube.com",
+          "path": "/api/timedtext",
+          "status": 200
+        }
+      ]
+    }
+  ]
+}

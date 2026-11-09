@@ -3,7 +3,18 @@ import {
   retrieveYouTubeCaptions,
   captionSegments,
 } from "../src/lib/youtube-captions";
+import { cachedYouTubeCaptions } from "../src/lib/caption-cache";
 const fetchMock = vi.fn();
+vi.mock("@/lib/caption-cache", () => ({
+  cachedYouTubeCaptions: vi.fn((_id: string, retrieve: () => unknown) =>
+    retrieve(),
+  ),
+}));
+vi.mock("@/lib/db", () => ({
+  database: async () => ({
+    collection: () => ({ findOneAndUpdate: async () => ({ count: 1 }) }),
+  }),
+}));
 const track = (lang: string) => ({
   languageCode: lang,
   baseUrl: `https://www.youtube.com/api/timedtext?lang=${lang}`,
@@ -21,6 +32,7 @@ beforeEach(() => {
   vi.stubEnv("SUPADATA_API_KEY", "test-only");
   vi.stubEnv("YOUTUBE_FORCE_SUPADATA", "");
   fetchMock.mockReset();
+  vi.mocked(cachedYouTubeCaptions).mockClear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -47,6 +59,7 @@ describe("caption retrieval without transcription", () => {
     expect(result.provider).toBe("supadata");
     expect(result.segments[0]).toMatchObject({ start: 1, end: 3 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(cachedYouTubeCaptions).not.toHaveBeenCalled();
     expect(fetchMock.mock.calls[0][0].hostname).toBe("api.supadata.ai");
 
     fetchMock.mockClear();
@@ -172,7 +185,7 @@ describe("caption retrieval without transcription", () => {
       }),
       422,
     ],
-    [new Response("", { status: 429 }), 503],
+    [new Response("", { status: 429 }), 429],
     [new Response("", { status: 401 }), 503],
     [new Response("", { status: 206 }), 422],
     [Response.json({ lang: "zh", content: [] }), 502],

@@ -30,7 +30,7 @@ export async function importYouTubeLesson(userId: string, input: unknown) {
       409,
       "This video is already being imported. Wait a moment, then open it from your library.",
     );
-  await limited(userId, "youtube-imports", 10);
+  await limited(userId, "youtube-imports", 3);
   const started = new Date();
   const title = body.title || `Youtube - ${videoId}`;
   try {

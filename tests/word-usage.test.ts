@@ -109,7 +109,7 @@ it("generates one batch, bounds context, fills missing groups, and preserves exi
   expect(result.words[0]).not.toHaveProperty("userId");
   await generateWordUsage("user-a", { wordIds: ["a", "b"] });
   expect(fetch).toHaveBeenCalledTimes(1);
-  expect(mocks.usage).toHaveBeenCalledTimes(1);
+  expect(mocks.usage).toHaveBeenCalledTimes(3);
 });
 it("skips a word edited while the provider is running", async () => {
   vi.stubGlobal(
