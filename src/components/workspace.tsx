@@ -1275,15 +1275,6 @@ export function Studio({
                         </small>
                       </article>
                     </div>
-                    {!cloud && (
-                      <p className="guest-notice">
-                        Local demo · Words stay in this browser. After signing
-                        in, choose Import guest words to copy them to your
-                        account. Imported recordings and transcripts use
-                        temporary server storage and expire with your 24-hour
-                        demo session. Sign in to keep a cloud library.
-                      </p>
-                    )}
                   </>
                 )}
 

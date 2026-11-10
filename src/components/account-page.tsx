@@ -8,7 +8,9 @@ export async function AccountPage({ signUp = false }: { signUp?: boolean }) {
     <main className="account-page">
       <a href="/">← Convocab</a>
       <h1>{signUp ? "Create your account" : "Welcome back"}</h1>
-      <p role="status">{registrationMessage[status]}</p>
+      {(signUp || status !== "available") && (
+        <p role="status">{registrationMessage[status]}</p>
+      )}
       <div className="account-form">
         {features().auth &&
           (signUp ? (
