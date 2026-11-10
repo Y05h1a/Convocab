@@ -53,7 +53,10 @@ test("consent-first tracking counts page-only guests, retains IDs and shows a pr
       localStorage.getItem("convocab-analytics-visitor"),
     ),
   ).toBe(identity);
-  await page.getByRole("button", { name: /Usage privacy/ }).click();
+  await page
+    .locator(".workspace-support")
+    .getByRole("button", { name: /Usage analytics/ })
+    .click();
   await page.getByRole("button", { name: "No thanks" }).click();
   expect(
     await page.evaluate(() =>

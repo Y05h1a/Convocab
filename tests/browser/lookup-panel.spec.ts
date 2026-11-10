@@ -1,16 +1,11 @@
+import { openFixture } from "./fixtures";
 import { test, expect } from "@playwright/test";
 
 test("lookup remembers manual placement across selections and refreshes until reset", async ({
   page,
 }) => {
   await page.goto("/learn");
-  await page
-    .locator(".page-footer")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   const lines = page.locator(".transcript-lines .segment-text");
   await lines.nth(4).evaluate((element) => {
     const range = document.createRange();
@@ -91,13 +86,7 @@ test("lookup remembers manual placement across selections and refreshes until re
   expect((await panel.boundingBox())!.x).toBeCloseTo(moved.x, 0);
   expect((await panel.boundingBox())!.y).toBeCloseTo(moved.y, 0);
   await page.reload();
-  await page
-    .locator(".page-footer")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   await page
     .getByRole("button", { name: "Look up line 6", exact: true })
     .dispatchEvent("click");
@@ -130,13 +119,7 @@ test("lookup remembers manual placement across selections and refreshes until re
   await page.getByRole("button", { name: "Close lookup" }).click();
   await expect(panel).toHaveCount(0);
   await page.reload();
-  await page
-    .locator(".page-footer")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   await page
     .getByRole("button", { name: "Look up line 6", exact: true })
     .dispatchEvent("click");

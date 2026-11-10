@@ -32,6 +32,9 @@ export async function database() {
           .collection("customLessons")
           .createIndex({ userId: 1, createdAt: -1, _id: -1 }),
         db
+          .collection("customLessons")
+          .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        db
           .collection("words")
           .createIndex(
             { userId: 1, bankId: 1, text: 1, meaning: 1 },

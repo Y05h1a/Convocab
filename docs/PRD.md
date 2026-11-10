@@ -186,14 +186,14 @@ In the code, imported transcript items are called `lessons`; generated vocabular
 
 ## 6. Usage and operational boundaries
 
-These limits describe application behavior at this baseline, not purchased entitlements or guaranteed provider availability. Daily counters reset at 00:00 UTC; a request that increments a counter can consume quota even if later processing fails. Provider quotas are shared across the configured accounts/projects and can stop a feature earlier.
+These limits describe application behavior at this baseline, not purchased entitlements or guaranteed provider availability. Daily counters reset at midnight Pacific; a request that increments a counter can consume quota even if later processing fails. Provider quotas are shared across the configured accounts/projects and can stop a feature earlier.
 
 | Action | Signed-in account | Guest session |
 | --- | --- | --- |
 | Upload reservation | 2/day; 15 minutes / 50 MB per recording | 1/day; 5 minutes / 10 MB per recording |
 | YouTube import | 3 new attempts/day | 3 attempts/day |
-| Translation lookup | 50/day | 10/day |
-| New generated lesson | 2 attempts/day | Unavailable |
+| Translation lookup | 50/day | 20/day |
+| New generated lesson | 2 attempts/day | 1 attempt/day |
 | Usage-label generation | 2 batches/day, up to 20 entries per batch | Unavailable |
 | Vocabulary save / bank creation | 300 saves/day / 30 bank requests/day | Browser-local operations |
 | Backdrop upload | 20 attempts/day | Browser-local processing |

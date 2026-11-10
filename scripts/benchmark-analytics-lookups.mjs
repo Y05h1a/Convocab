@@ -8,6 +8,7 @@ const compile = async path => stripTypeScriptTypes(await readFile(path, 'utf8'))
   .replace(/^import .*;\r?$/gm, '').replace(/^export /gm, '');
 const actualClientCode = (await compile('src/lib/analytics-client.ts')) + '\n' +
   (await compile('src/lib/api-client.ts')) + '\n' + (await compile('src/lib/lookup-cache.ts'));
+const sampleFixture = new Function((await compile('src/lib/sample.ts')) + '; return sample;')();
 try {
   for (const cpu of [1, 4]) {
     for (const mode of ['disabled', 'consented']) {
@@ -21,8 +22,14 @@ try {
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
       await page.goto(`http://127.0.0.1:${mode === 'disabled' ? 3005 : 3004}/learn`);
-      await page.locator('.page-footer').getByRole('button', { name: 'Help', exact: true }).click();
-      await page.getByRole('button', { name: 'Explore sample', exact: true }).click();
+      // Provision fixed transcript data through a mocked import, independent of
+      // the removed sample entry point and real provider/network availability.
+      await page.route('**/api/guest/session', route => route.fulfill({ json: { expiresAt: new Date(Date.now() + 86400000).toISOString() } }));
+      await page.route('**/api/youtube', route => route.fulfill({ json: sampleFixture }));
+      await page.getByRole('button', { name: 'Import YouTube video', exact: true }).click();
+      await page.getByRole('textbox', { name: 'YouTube video URL' }).fill('https://www.youtube.com/watch?v=abcdefghijk');
+      await page.getByRole('dialog').locator('form').evaluate(form => form.requestSubmit());
+      await page.locator('.transcript-lines').waitFor();
       const panelMs = [];
       for (let i = 0; i < 10; i++) {
         const elapsed = await page.locator('.transcript-lines .segment-text').first().evaluate(async element => {

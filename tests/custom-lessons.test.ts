@@ -1,5 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { MongoServerError } from "mongodb";
+import { createGuestToken, GUEST_COOKIE } from "../src/lib/guest-token";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   database: vi.fn(),
@@ -147,6 +148,58 @@ describe("saved custom lessons", () => {
     saved = [];
     expect(await getCustomLesson("user-a", first.id)).toEqual(first);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+  it("accepts bounded guest vocabulary, isolates the lesson and expires it with the guest session", async () => {
+    const expires = Date.now() + 3600000;
+    const guest = `guest-fixture-${expires}`;
+    const guestWords = words.map(
+      ({ id, text, pinyin, meaning, context, registers, domains }) => ({
+        id,
+        text,
+        pinyin,
+        meaning,
+        context: context.slice(0, 240),
+        registers,
+        domains,
+      }),
+    );
+    const lesson = await createCustomLesson(guest, { ...input, guestWords });
+    expect(lesson.status).toBe("ready");
+    expect(mocks.wordFind).not.toHaveBeenCalled();
+    expect([...docs.values()][0].expiresAt).toEqual(new Date(expires));
+    await expect(
+      getCustomLesson("guest-other", lesson.id),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      createCustomLesson("user-a", { ...input, guestWords }),
+    ).rejects.toThrow();
+    await expect(
+      createCustomLesson(guest, { ...input, guestWords: guestWords.slice(1) }),
+    ).rejects.toThrow();
+    [...docs.values()][0].expiresAt = new Date(Date.now() - 1);
+    await expect(getCustomLesson(guest, lesson.id)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+  it("allows guest generation only with a valid signed guest cookie", async () => {
+    process.env.MEDIA_SIGNING_SECRET = "s".repeat(40);
+    process.env.CRON_SECRET = "c".repeat(40);
+    mocks.auth.mockResolvedValue({ userId: null });
+    const guestWords = words.map(({ id, text, pinyin, meaning, context }) => ({
+      id,
+      text,
+      pinyin,
+      meaning,
+      context: context.slice(0, 240),
+    }));
+    const token = createGuestToken(process.env.MEDIA_SIGNING_SECRET);
+    const body = { ...input, guestWords };
+    const unsigned = await POST(request(body));
+    expect(unsigned.status).toBe(401);
+    const signed = request(body);
+    signed.headers.set("cookie", `${GUEST_COOKIE}=${token}`);
+    expect((await POST(signed)).status).toBe(200);
+    expect([...docs.values()][0].userId).toBe(token.split(".")[0]);
   });
   it("preserves the old snapshot when a word changes and generates for the new selection", async () => {
     const first = await createCustomLesson("user-a", input);

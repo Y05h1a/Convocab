@@ -56,11 +56,11 @@ it("blocks another user at the shared monthly cap and keeps other services avail
 });
 it("has a stricter guest translation allowance and exposes the guest shared cap", async () => {
   const results = await Promise.allSettled(
-    Array.from({ length: 12 }, () => limited("guest-test", "lookups", 150)),
+    Array.from({ length: 22 }, () => limited("guest-test", "lookups", 150)),
   );
   expect(
     results.filter((result) => result.status === "fulfilled"),
-  ).toHaveLength(10);
+  ).toHaveLength(20);
   state.counts.set("guest-shared-budget:guest-uploads:2026-11-06", 10);
   expect(
     (await usageStatus("guest-other")).find((r) => r.action === "uploads")
@@ -77,6 +77,17 @@ it("resets daily usage at Pacific midnight, including daylight saving", async ()
   );
   vi.setSystemTime(new Date("2026-11-07T08:00:00Z"));
   await expect(limited("user", "uploads", 10)).resolves.toBeUndefined();
+});
+it("allows one generated guest lesson per day without raising the shared generation budget", async () => {
+  await limited("guest-test", "custom-lessons", 999);
+  await expect(
+    limited("guest-test", "custom-lessons", 999),
+  ).rejects.toMatchObject({ status: 429 });
+  expect(
+    (await usageStatus("guest-test")).find(
+      (row) => row.action === "custom-lessons",
+    ),
+  ).toMatchObject({ limit: 1, remaining: 0, blocked: true });
 });
 it("cannot bypass the shared cap with a larger caller limit", async () => {
   // An exhausted shared budget never admits a provider call, regardless of caller limit.

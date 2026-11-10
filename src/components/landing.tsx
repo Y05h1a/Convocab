@@ -47,7 +47,7 @@ export function Landing({ auth }: { auth: boolean }) {
             </span>
             <small className="landing-demo-note">
               Demo · Contextual translations and audio uploads have limited
-              allowances.
+              allowances. Account places are limited. Guests are welcome.
             </small>
           </div>
           <div

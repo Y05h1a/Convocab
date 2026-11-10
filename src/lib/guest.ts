@@ -27,7 +27,7 @@ export async function guestLimited(
   action: "uploads" | "youtube" | "lookups",
 ) {
   if (!isGuest(userId)) return;
-  const limits = { uploads: [1, 10], youtube: [3, 30], lookups: [10, 200] };
+  const limits = { uploads: [1, 10], youtube: [3, 30], lookups: [20, 200] };
   try {
     await limited(userId, `guest-${action}`, limits[action][0]);
     await limited("guest-shared-budget", `guest-${action}`, limits[action][1]);

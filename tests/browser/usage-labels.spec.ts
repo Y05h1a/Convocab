@@ -1,3 +1,4 @@
+import { openFixture } from "./fixtures";
 import { test, expect } from "@playwright/test";
 
 test("saves multiple usage labels, persists edits, filters them, and clears to unknown", async ({
@@ -5,13 +6,7 @@ test("saves multiple usage labels, persists edits, filters them, and clears to u
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/learn");
-  await page
-    .locator(".page-footer")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   await page
     .getByRole("button", { name: "Look up line 1", exact: true })
     .click();

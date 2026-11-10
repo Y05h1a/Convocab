@@ -23,6 +23,29 @@ afterEach(() => {
 });
 const sent = () =>
   fetchMock.mock.calls.flatMap((call) => JSON.parse(call[1].body).events);
+it("advances the session funnel only in order, survives navigation and resets with the session", async () => {
+  const analytics = await import("../src/lib/analytics-client");
+  analytics.beginAnalyticsPage("/");
+  analytics.chooseAnalytics("allow");
+  analytics.trackAnalytics("review_answered");
+  analytics.beginAnalyticsPage("/learn");
+  analytics.trackAnalytics("phrase_saved");
+  analytics.flushAnalytics();
+  expect(sent().at(-1).funnelStep).toBe(2);
+  analytics.trackAnalytics("translation_received");
+  analytics.trackAnalytics("phrase_saved", undefined, undefined, {
+    source: "sample",
+    selectionLength: "5–15",
+  });
+  analytics.trackAnalytics("review_answered");
+  analytics.flushAnalytics();
+  expect(sent().at(-1).funnelStep).toBe(5);
+  const session = sent().at(-1).sessionId;
+  vi.advanceTimersByTime(31 * 60000);
+  analytics.beginAnalyticsPage("/learn");
+  expect(sent().at(-1).funnelStep).toBe(2);
+  expect(sent().at(-1).sessionId).not.toBe(session);
+});
 it("sends an unlinked initial view but no feature events before consent", async () => {
   const analytics = await import("../src/lib/analytics-client");
   analytics.beginAnalyticsPage("/");

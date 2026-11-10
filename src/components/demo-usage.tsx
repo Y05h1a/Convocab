@@ -1,7 +1,9 @@
 "use client";
+import { trackAnalytics, flushAnalytics } from "@/lib/analytics-client";
 import { useEffect, useState } from "react";
 import { Gauge, LockKeyhole, MessageSquare } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { UsageSummary } from "./usage-summary";
 import {
   usagePolicy,
   type UsageAction,
@@ -66,24 +68,45 @@ export function DemoUsage({
   rows,
   online,
   unavailable,
+  signedIn,
 }: {
   rows: UsageStatus[];
   online: boolean;
   unavailable: boolean;
+  signedIn: boolean;
 }) {
   const survey = process.env.NEXT_PUBLIC_FEEDBACK_URL || "/feedback";
+  const actions = [
+    "lookups",
+    "uploads",
+    "youtube-imports",
+    "custom-lessons",
+  ] as const;
+  const visibleRows = actions.map(
+    (action) =>
+      rows.find((row) => row.action === action) || {
+        action,
+        label: usagePolicy[action].label,
+        limit: signedIn ? usagePolicy[action].daily : usagePolicy[action].guest,
+        remaining: signedIn
+          ? usagePolicy[action].daily
+          : usagePolicy[action].guest,
+        blocked: false,
+        message: undefined,
+      },
+  );
   return (
     <div className="demo-strip">
       <details className="demo-allowance">
         <summary>
-          {rows.some((r) => r.limit > 0 && r.blocked) ? (
+          {visibleRows.some((r) => r.limit > 0 && r.blocked) ? (
             <LockKeyhole size={15} />
           ) : (
             <Gauge size={15} />
           )}
           <strong>Demo</strong>
           <span>
-            {rows.some((row) => row.limit > 0 && row.blocked)
+            {visibleRows.some((row) => row.limit > 0 && row.blocked)
               ? "Allowance reached"
               : "Translation & upload limits"}
           </span>
@@ -98,17 +121,7 @@ export function DemoUsage({
                 : "Resets at midnight Pacific. Shared budgets also apply."}
           </p>
           <div className="allowance-grid">
-            {(rows.length
-              ? rows
-              : Object.entries(usagePolicy).map(([action, policy]) => ({
-                  action,
-                  label: policy.label,
-                  limit: policy.daily,
-                  remaining: policy.daily,
-                  blocked: false,
-                  message: undefined,
-                }))
-            ).map((row) => (
+            {visibleRows.map((row) => (
               <div
                 key={row.action}
                 className={row.blocked ? "allowance exhausted" : "allowance"}
@@ -133,14 +146,17 @@ export function DemoUsage({
             ))}
           </div>
           <p>
-            Audio: 15 min / 50 MB; guests: 5 min / 10 MB. Guests get 10
-            translations/day. Attempts count, including failures. Saved study
-            material stays available.
+            Saved study material stays available when an allowance runs out.
           </p>
+          <UsageSummary />
         </div>
       </details>
       <a
         className="feedback-link"
+        onClick={() => {
+          trackAnalytics("feedback_clicked");
+          flushAnalytics();
+        }}
         href={survey}
         target={survey.startsWith("https://") ? "_blank" : undefined}
         rel="noopener noreferrer"

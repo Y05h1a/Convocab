@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Word } from "./types";
+import { usageShape } from "./vocabulary-labels";
 
 export type LessonWord = Pick<
   Word,
@@ -32,6 +33,37 @@ export const customLessonRequest = z
       ),
   })
   .strict();
+export const guestCustomLessonRequest = customLessonRequest
+  .extend({
+    guestWords: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(100),
+            text: z.string().trim().min(1).max(300),
+            pinyin: z.string().trim().min(1).max(300),
+            meaning: z.string().trim().min(1).max(500),
+            context: z.string().max(240),
+            registers: usageShape.registers.optional(),
+            domains: usageShape.domains.optional(),
+          })
+          .strict(),
+      )
+      .min(5)
+      .max(10),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.guestWords.length !== value.wordIds.length ||
+      new Set(value.guestWords.map((w) => w.id)).size !==
+        value.wordIds.length ||
+      value.guestWords.some((w) => !value.wordIds.includes(w.id))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Choose 5–10 different entries from your word bank.",
+      });
+  });
 export const customContentSchema = z.object({
   title: z.string().trim().min(1).max(120),
   introduction: z.string().trim().min(1).max(700),

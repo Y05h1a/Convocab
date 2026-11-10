@@ -16,7 +16,7 @@ export function analyticsChoice(): Choice | null {
     return null;
   }
 }
-function identity() {
+function identity(name: AnalyticsEvent["name"] = "page_view") {
   if (analyticsChoice() !== "allow") return null;
   try {
     if (localStorage.getItem("convocab-analytics-exclude") === "true")
@@ -30,11 +30,22 @@ function identity() {
     let session = JSON.parse(sessionStorage.getItem(sessionKey) || "null");
     if (!session || now - session.last > 30 * 60000)
       session = { id: crypto.randomUUID() };
+    let step = session.funnelStep ?? 0;
+    if (name === "page_view") {
+      step = Math.max(step, page === "/learn" ? 2 : 1);
+    } else if (name === "workspace_view" && step === 1) step = 2;
+    else if (name === "translation_received" && step === 2) step = 3;
+    else if (name === "phrase_saved" && step === 3) step = 4;
+    else if (name === "review_answered" && step === 4) step = 5;
     sessionStorage.setItem(
       sessionKey,
-      JSON.stringify({ ...session, last: now }),
+      JSON.stringify({ ...session, funnelStep: step, last: now }),
     );
-    return { visitorId: visitor.id as string, sessionId: session.id as string };
+    return {
+      visitorId: visitor.id as string,
+      sessionId: session.id as string,
+      ...(step ? { funnelStep: step } : {}),
+    };
   } catch {
     return null;
   }
@@ -72,9 +83,13 @@ export function trackAnalytics(
   name: AnalyticsEvent["name"],
   detail?: AnalyticsEvent["detail"],
   seconds?: number,
+  metadata?: Pick<
+    AnalyticsEvent,
+    "source" | "selectionLength" | "latency" | "delivery" | "failure"
+  >,
 ) {
   if (!enabled || !page) return;
-  const ids = identity();
+  const ids = identity(name);
   if (!ids) return;
   enqueue({
     eventId: crypto.randomUUID(),
@@ -83,6 +98,7 @@ export function trackAnalytics(
     ...ids,
     ...(detail ? { detail } : {}),
     ...(seconds ? { seconds } : {}),
+    ...metadata,
   });
 }
 export function beginAnalyticsPage(pathname: string) {

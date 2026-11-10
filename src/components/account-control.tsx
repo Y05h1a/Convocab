@@ -1,5 +1,6 @@
 "use client";
-import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { UserButton, useUser } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
 import { Button } from "./ui/button";
 
 export function AccountControl({
@@ -22,6 +23,7 @@ export function AccountControl({
   );
 }
 function ConnectedAccount({ label }: { label: string }) {
+  const router = useRouter();
   const { user, isLoaded, isSignedIn } = useUser();
   if (!isLoaded)
     return (
@@ -31,13 +33,12 @@ function ConnectedAccount({ label }: { label: string }) {
     );
   if (!isSignedIn)
     return (
-      <SignInButton
-        mode="modal"
-        forceRedirectUrl="/learn"
-        signUpForceRedirectUrl="/learn"
+      <Button
+        className="topbar-sign-in"
+        onClick={() => router.push("/sign-in")}
       >
-        <Button className="topbar-sign-in">{label}</Button>
-      </SignInButton>
+        {label}
+      </Button>
     );
   const name = user.username || user.firstName || "My account";
   return (

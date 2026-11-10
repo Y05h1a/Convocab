@@ -1,6 +1,40 @@
 # First-party visitor analytics
 
-Implemented locally, November 6, 2026. Nothing deployed. No Clarity, third-party tracking script, or paid analytics service was added.
+The baseline analytics shipped in commit `1065c7e` on November 9, 2026. The additions below are local pending review. No Clarity, third-party tracking script, or paid analytics service was added.
+
+## Additional engagement analytics (local review)
+
+- Successful vocabulary saves carry only a source category (sample / YouTube / audio / unknown) and a non-whitespace Unicode character bucket (1–4 / 5–15 / 16+). This does not claim to distinguish Mandarin words from sentences. Neither selected text nor lesson IDs enter the analytics payload.
+- Translation results carry a latency bucket (under 1s / 1–3s / 3–10s / 10s+) and sample / cache / request delivery. The clock runs from selection through the result applied to the current lookup, including guest setup and network time. Shared pending requests count as requests, not cache hits. Superseded lookups are excluded. Lookup failures use only limit / session / network / service / invalid / other categories, without error messages.
+- The ordered session funnel is visit → workspace → translation → save → review. A small numeric progress value is maintained alongside the existing consented tab session in sessionStorage and attached to events. Direct entry to Learn completes the first two steps. Out-of-order actions do not advance the funnel; later actions can complete the missing sequence. Navigation preserves progress; a new session resets it. Reports count each visitor/session pair once per reached step, not raw action counts. Older events have no progress and are not backfilled. A session spanning the report boundary may carry progress reached earlier in that session.
+- Returning browsers means two or more distinct sessions observed in the selected report period. A session is per tab with a 30-minute inactivity expiry; opening a new tab can qualify, so this does not prove a return on another day or distinguish people.
+- Transcription completed/failed events count terminal statuses observed by the browser during upload/start or active processing polling, once per lesson per mounted workspace. They do not count existing ready lessons when opened. Closing/leaving before completion can miss outcomes; these are engagement signals, not provider billing/reliability totals.
+- Feedback clicks are recorded on the link, with an immediate non-blocking queue flush. They do not confirm form submissions.
+- All additions require analytics consent. Declining or ignoring still sends only unlinked page views. Metadata fields are enum-validated and accepted only for the relevant event types. No provider calls or credentials are added.
+- The dashboard adds an ordered funnel, repeat-session browsers, and source/length/lookup breakdowns. MongoDB performs bounded-output aggregations with disk spilling and timeouts; no raw-event reporting cap is reintroduced.
+- On Learn, **Usage analytics · Allowed / Declined / Your choice** uses the same control styling as Help. Both stack in the desktop sidebar and mobile footer, with no floating learning overlay. The consent explanation opens in an accessible dialog on click; a direct Learn visit does not auto-open it. The landing page keeps the initial consent notice. Help now provides four illustrated, left-to-right steps with Previous/Next navigation and a sample entry point.
+
+Local verification screenshots: `images/help-walkthrough-1440.png`, `images/help-selection-390.png`, `images/analytics-settings-390.png`, and `images/learn-support-390.png`.
+
+### Follow-up UI and registration changes (local)
+
+Learn now renders only one Help / Usage analytics pair, outside the footer: bottom-left on desktop, after the content in normal document flow on mobile so it cannot cover study controls. The sample-launch buttons were removed from Help and the empty word bank. Illustrations remain in Help; the final step closes it with Done. Transcript browser tests now explicitly provision mock fixture data instead of relying on a product sample button.
+
+Guest and account allowances are shown side by side in the limits panel and Help. Signed-in: 50 translations, 2 recordings (15 min / 50 MB each), 3 video imports, 2 generated lessons and 2 label batches daily. Guests: 20 translations, 1 recording (5 min / 10 MB), 3 video imports, 1 generated lesson and no separate label batches. Midnight Pacific resets and shared budgets still apply.
+
+New `/sign-in` and `/sign-up` routes show a short account-capacity notice. For Clerk development keys, the server uses `users.getCount()` against the existing Clerk instance and treats 100 registered accounts as full. This is not a count of sign-in attempts. `/api/registration` returns only available/full/unavailable, never user data or the count. Checks coalesce within a server instance and cache for 10 seconds; entry to the sign-up route requests a fresh check, bounded to three seconds. Failure or timeout hides the registration form and offers guest access/retry. Existing sign-in remains available. The sign-in component disables automatic OAuth-to-sign-up transfer; its registration link points to the checked route. Existing Clerk keys are reused: no new environment variables are required.
+
+This is an advance availability check, not a reservation or replacement for Clerk's provider-side limit. Simultaneous registrations may consume the last slot after a successful check. Hosted Clerk account-portal links outside Convocab do not pass through this app's route. Full/failure/available states are tested with mocked Clerk responses; no accounts are created by verification.
+
+Clerk references: [Development instance limits](https://clerk.com/docs/guides/development/managing-environments), [User count API](https://clerk.com/docs/reference/backend/user/get-count).
+
+### Guest allowances and quieter labeling (local)
+
+Guest translation allowance is now 20/day and generated lessons 1/day. The shared limits are unchanged, including 200 translations/day across guests and 20 generated lessons/day across all users. Guest lesson requests supply 5–10 bounded vocabulary snapshots from the browser, never account word IDs for server lookup. Requests require the existing signed guest cookie. Generated documents are scoped to that guest and expire at the guest session's original expiry; MongoDB TTL removes these text-only documents, and reads reject/filter expired content before TTL deletion. Signed-in requests still require owned database vocabulary and reject guest snapshots.
+
+The allowances UI hides internal label-batch limits. When a signed-in user opens a word bank, missing labels are suggested after a short idle delay, up to 20 entries per request. Per-tab/day attempt guards avoid loops, and existing server daily/shared limits remain authoritative. Errors are silent, studying is never blocked, and suggestions merge only label fields while preserving edited vocabulary and existing labels. Guests continue to receive labels with ordinary translation results. Manual label editing remains available.
+
+The four visible allowance bars are ordered translations, audio, video, and lessons, sharing available desktop width and wrapping on smaller screens. The comparison table adds icons, highlighted counts, alternating rows, and an italic account-capacity note. Support controls have additional bottom spacing so Next.js's local development indicator does not cover them.
 
 ## Open the dashboard
 
@@ -25,7 +59,7 @@ To begin a clean local experiment, stop the server and rename `events.json` to a
 
 ## Consent and what gets counted
 
-The chosen policy is **consent-first**. A small prompt explains collection and offers Allow / No thanks. Usage privacy remains accessible at the bottom of the page.
+The chosen policy is **consent-first**. A small prompt explains collection and offers Allow / No thanks. Usage analytics settings remain accessible through the sidebar/footer control.
 
 - Before consent, or after declining, a page view includes only a random **event** ID, one of three allowlisted page paths, event name and server receipt time. No visitor/session identifier is stored. These page views cannot be deduplicated into people.
 - After allowing, a random browser ID persists in first-party localStorage for up to 90 days. A per-tab session ID expires after 30 minutes without recorded activity. Signing in is unnecessary and does not replace the browser ID. Guest-only viewers are counted exactly like other consented browsers.

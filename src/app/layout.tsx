@@ -36,5 +36,11 @@ export default async function RootLayout({
       </body>
     </html>
   );
-  return features().auth ? <ClerkProvider>{content}</ClerkProvider> : content;
+  return features().auth ? (
+    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
+      {content}
+    </ClerkProvider>
+  ) : (
+    content
+  );
 }

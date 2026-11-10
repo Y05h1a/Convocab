@@ -73,6 +73,13 @@ import { timestamp, cn } from "@/lib/utils";
 import { readTranscriptSelection } from "@/lib/transcript-selection";
 import { api } from "@/lib/api-client";
 import { trackAnalytics } from "@/lib/analytics-client";
+import {
+  saveMetadata,
+  lookupLatency,
+  lookupFailure,
+} from "@/lib/analytics-metadata";
+import { HelpWalkthrough } from "./help-walkthrough";
+import { mergeAutomaticLabels } from "@/lib/auto-labels";
 import type {
   Bank,
   Features,
@@ -233,6 +240,22 @@ export function Studio({
   const goalStats = useGoalProgress(preferences, library.words);
   const guestSessionRequest = useRef<Promise<unknown> | null>(null);
   const guestSessionExpires = useRef(0);
+  const observedTranscriptions = useRef(new Set<string>());
+  function observeTranscription(item: Lesson) {
+    if (
+      item.source === "youtube" ||
+      item.id === "sample" ||
+      !["ready", "failed"].includes(item.status) ||
+      observedTranscriptions.current.has(item.id)
+    )
+      return;
+    observedTranscriptions.current.add(item.id);
+    trackAnalytics(
+      item.status === "ready"
+        ? "transcription_completed"
+        : "transcription_failed",
+    );
+  }
   async function ensureGuest() {
     if (cloud || guestSessionExpires.current > Date.now() + 60_000) return;
     if (!guestSessionRequest.current)
@@ -328,6 +351,7 @@ export function Studio({
       try {
         const updated = await api<Lesson>(`lessons/${lesson.id}/refresh`, {});
         if (!stopped) {
+          observeTranscription(updated);
           setLesson(updated);
           setLibrary((current) => ({
             ...current,
@@ -443,6 +467,7 @@ export function Studio({
     segment: Pick<Segment, "text" | "start">,
     anchor: LookupAnchor | null = null,
   ) {
+    const lookupStarted = performance.now();
     if (!text.trim() || text.length > 300) {
       setNotice(
         "Select between 1 and 300 characters across consecutive lines.",
@@ -496,6 +521,11 @@ export function Studio({
     const cacheKey = JSON.stringify(selected);
     if (!online || !features.lookup) {
       setMeaning(sampleMeanings[selected.text] || "");
+      if (sampleMeanings[selected.text])
+        trackAnalytics("translation_received", undefined, undefined, {
+          delivery: "sample",
+          latency: lookupLatency(performance.now() - lookupStarted),
+        });
       setLookupError(
         sampleMeanings[selected.text]
           ? ""
@@ -505,6 +535,10 @@ export function Studio({
     }
     if (allowance.blocked("lookups") && !lookupCache.current.has(cacheKey)) {
       trackAnalytics("limit_reached", "lookup");
+      trackAnalytics("lookup_failed", undefined, undefined, {
+        failure: "limit",
+        latency: lookupLatency(performance.now() - lookupStarted),
+      });
       setLookupError(
         allowance.reason("lookups") ||
           "Gemini allowance used. Enter your own meaning.",
@@ -512,6 +546,7 @@ export function Studio({
       return;
     }
     setLookupBusy(true);
+    const delivery = lookupCache.current.cached(cacheKey) ? "cache" : "request";
     try {
       const result = await lookupCache.current.get(cacheKey, async () => {
         await ensureGuest();
@@ -521,7 +556,10 @@ export function Studio({
         );
       });
       if (version === lookupVersion.current) {
-        trackAnalytics("translation_received");
+        trackAnalytics("translation_received", undefined, undefined, {
+          delivery,
+          latency: lookupLatency(performance.now() - lookupStarted),
+        });
         providerPronunciation = true;
         setMeaning(result.meaning);
         setPronunciation(result.pinyin);
@@ -531,7 +569,13 @@ export function Studio({
         });
       }
     } catch (error) {
-      if (version === lookupVersion.current) setLookupError(message(error));
+      if (version === lookupVersion.current) {
+        setLookupError(message(error));
+        trackAnalytics("lookup_failed", undefined, undefined, {
+          failure: lookupFailure(error),
+          latency: lookupLatency(performance.now() - lookupStarted),
+        });
+      }
     } finally {
       if (version === lookupVersion.current) setLookupBusy(false);
     }
@@ -587,7 +631,17 @@ export function Studio({
         words: [word, ...current.words.filter((w) => w.id !== word.id)],
       }));
       setSelection((current) => (current === selection ? null : current));
-      trackAnalytics("phrase_saved");
+      trackAnalytics(
+        "phrase_saved",
+        undefined,
+        undefined,
+        saveMetadata(
+          selection.text,
+          selection.lessonId === "sample"
+            ? sample
+            : library.lessons.find((item) => item.id === selection.lessonId),
+        ),
+      );
       setNotice(
         cloud
           ? "Phrase saved to your word bank."
@@ -824,6 +878,7 @@ export function Studio({
       });
       const started = await api<Lesson>(`lessons/${created.id}/start`, {});
       trackAnalytics("audio_submitted");
+      observeTranscription(started);
       setLibrary((current) => ({
         ...current,
         lessons: current.lessons.map((l) =>
@@ -844,6 +899,7 @@ export function Studio({
   async function resumeStart() {
     try {
       const updated = await api<Lesson>(`lessons/${lesson.id}/start`, {});
+      observeTranscription(updated);
       setLesson(updated);
       setLibrary((current) => ({
         ...current,
@@ -997,16 +1053,18 @@ export function Studio({
             My goals
           </button>
         </div>
-        <div className="sidebar-bottom">
-          <button className="help-button" onClick={() => setSetup(true)}>
-            <CircleHelp size={17} /> Help <ChevronRight size={15} />
-          </button>
-          <span className="mode-pill sidebar-mode">
-            {cloud ? <Cloud size={14} /> : <span className="tiny-dot" />}
-            {cloud ? "Cloud workspace" : "Local demo"}
-          </span>
-        </div>
       </aside>
+      <div className="sidebar-bottom workspace-support">
+        <button className="help-button" onClick={() => setSetup(true)}>
+          <CircleHelp size={17} /> Help <ChevronRight size={15} />
+        </button>
+        <div data-analytics-slot />
+        <span className="mode-pill sidebar-mode">
+          {cloud ? <Cloud size={14} /> : <span className="tiny-dot" />}
+          {cloud ? "Cloud workspace" : "Local demo"}
+        </span>
+      </div>
+
       <main>
         <header className={cn("topbar", features.auth && "has-sign-in")}>
           <span className="breadcrumb">
@@ -1056,6 +1114,7 @@ export function Studio({
           </div>
         </header>
         <DemoUsage
+          signedIn={cloud}
           rows={allowance.rows}
           online={online}
           unavailable={allowance.unavailable}
@@ -1118,6 +1177,8 @@ export function Studio({
                 {view === "custom" && (
                   <CustomLessons
                     cloud={cloud}
+                    online={online}
+                    ensureGuest={ensureGuest}
                     blockedReason={allowance.reason("custom-lessons")}
                     canGenerate={
                       features.lookup && !allowance.blocked("custom-lessons")
@@ -1144,7 +1205,7 @@ export function Studio({
                             setYoutubeError(
                               online
                                 ? ""
-                                : "Guest imports are not enabled on this installation yet. Sign in to import, or explore the sample from Help.",
+                                : "Guest imports are not enabled on this installation yet. Sign in to import.",
                             );
                             setYoutubeOpen(true);
                           }}
@@ -1172,7 +1233,7 @@ export function Studio({
                             setUploadError(
                               online && features.upload
                                 ? ""
-                                : "Audio imports are not configured for this workspace yet. Sign in to use account uploads, or explore the sample from Help.",
+                                : "Audio imports are not configured for this workspace yet. Sign in to use account uploads.",
                             );
                             setUploadOpen(true);
                           }}
@@ -1607,8 +1668,8 @@ export function Studio({
                     </div>
                     <div className="usage-filters">
                       <UsageLabelGenerator
+                        identity={identity}
                         words={filtered}
-                        blockedReason={allowance.reason("usage-label batches")}
                         enabled={
                           cloud &&
                           features.lookup &&
@@ -1617,11 +1678,11 @@ export function Studio({
                         onSaved={(words) =>
                           setLibrary((old) => ({
                             ...old,
-                            words: old.words.map(
-                              (word) =>
-                                words.find(
-                                  (updated) => updated.id === word.id,
-                                ) || word,
+                            words: old.words.map((word) =>
+                              mergeAutomaticLabels(
+                                word,
+                                words.find((updated) => updated.id === word.id),
+                              ),
                             ),
                           }))
                         }
@@ -1675,9 +1736,6 @@ export function Studio({
                             ? "Try another search or word bank."
                             : "Explore a transcript and save a phrase. You’ll find its meaning and original context here."}
                         </p>
-                        <Button onClick={() => openLesson(sample)}>
-                          Explore sample <ArrowRight size={16} />
-                        </Button>
                       </div>
                     ) : (
                       <div className="word-list">
@@ -1943,10 +2001,6 @@ export function Studio({
                   convocab<span className="brand-dot">.</span>
                 </span>
                 <p>Built around the language you actually hear.</p>
-                <button onClick={() => setSetup(true)}>
-                  Help
-                  <ArrowRight size={13} />
-                </button>
               </div>
               <div className="footer-guide">
                 <div>
@@ -2498,57 +2552,10 @@ export function Studio({
         open={setup}
         onOpenChange={setSetup}
         title="Using Convocab"
-        description={
-          cloud
-            ? "Your saved words and lessons follow you across devices."
-            : "Explore the sample, save phrases, and practice flashcards. Demo vocabulary stays in this browser."
-        }
+        description="From listening to remembering, one small step at a time."
+        className="help-dialog"
       >
-        <div className="setup-list">
-          <p>
-            <span>Saved words & lessons</span>
-            <strong>
-              {cloud ? "Synced to your account" : "Demo: this browser only"}
-            </strong>
-          </p>
-          <p>
-            <span>Audio uploads</span>
-            <strong>
-              {features.upload && online
-                ? "Available"
-                : "Currently unavailable"}
-            </strong>
-          </p>
-          <p>
-            <span>Contextual translation</span>
-            <strong>
-              {features.lookup && online
-                ? "Available"
-                : "Add meanings yourself"}
-            </strong>
-          </p>
-        </div>
-        {!cloud && (
-          <p className="muted">
-            {features.auth && !signedIn
-              ? "Sign in to open your cloud library. Demo vocabulary stays separate."
-              : "Try the sample to explore transcripts and save phrases. Demo entries stay in this browser."}
-          </p>
-        )}
-        <p className="small muted">
-          In a transcript, select a word or phrase to see its meaning and save
-          it. Use Word banks to edit your entries, Flashcards to review them,
-          and Lessons to practise 5–10 saved expressions in a new scene.
-        </p>
-        <Button
-          onClick={() => {
-            setSetup(false);
-            openLesson(sample);
-          }}
-        >
-          Explore sample
-          <ArrowRight size={16} />
-        </Button>
+        <HelpWalkthrough cloud={cloud} onDone={() => setSetup(false)} />
       </Dialog>
       {notice && (
         <div className="toast" role="status">

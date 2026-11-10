@@ -6,7 +6,7 @@ November 6, 2026. No deployment, new analytics connection, third-party caption i
 
 - About uses the same 23px heading and 13px descriptive-body styles as the preceding landing section. Its navigation link was removed.
 - The italic landing notice now names contextual translations and audio uploads. Other user-facing generic references to “AI” were replaced with specific features or the provider's role; the proper name AssemblyAI is retained.
-- Signed-in daily allowances are 50 translations and 2 uploads. Guest allowances remain 10 translations and 1 upload. Shared daily/monthly limits remain in place, so these are personal maxima rather than guaranteed reservations.
+- Signed-in daily allowances are 50 translations and 2 uploads. Guest allowances are 20 translations and 1 upload. Shared daily/monthly limits remain in place, so these are personal maxima rather than guaranteed reservations.
 - Audio uploads accept an optional title, trimmed and limited to 180 characters. Blank/omitted titles use the filename without its extension. The original filename still controls file validation; the chosen title does not control storage paths.
 - Successful lookups are reused in the current workspace for up to 15 minutes, with at most 100 cached entries. The cache key includes the lesson, text, context and position. Simultaneous identical requests share one promise. Errors are not cached. Signing out/changing identities remounts the workspace and discards the cache. No lookup content is persisted in browser storage by this cache.
 - A valid guest session no longer requires an extra session request before every lookup or import. The client renews its check near the server-returned expiry; the server continues to validate the cookie on every protected request.

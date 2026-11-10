@@ -99,6 +99,7 @@ export default function AnalyticsDashboard() {
               ["Unlinked page views", data.unlinkedViews],
               ["Total page views", data.pageViews],
               ["Consented sessions", data.sessions],
+              ["Returning browsers (2+ sessions)", data.returningVisitors],
               ["Visitors with recorded interaction", data.engagedVisitors],
               ["Visitors with no interaction recorded", data.viewOnlyVisitors],
             ].map(([label, value]) => (
@@ -199,6 +200,76 @@ export default function AnalyticsDashboard() {
                 begin.
               </p>
             )}
+          </section>
+          <section>
+            <h2>Learning journey</h2>
+            <p>
+              Ordered steps within a consented session. Direct visits to Learn
+              count as visiting and opening the workspace. Only sessions
+              recorded with the new instrumentation are included; no earlier
+              actions are backfilled.
+            </p>
+            <ol className="analytics-funnel">
+              {data.funnel.map((step, index) => (
+                <li key={step.label}>
+                  <strong>{step.label}</strong>
+                  <span>{step.sessions} sessions</span>
+                  <progress
+                    aria-label={step.label}
+                    max={Math.max(1, data.funnel[0].sessions)}
+                    value={step.sessions}
+                  />
+                  {index > 0 && (
+                    <small>
+                      {data.funnel[index - 1].sessions
+                        ? Math.round(
+                            (step.sessions / data.funnel[index - 1].sessions) *
+                              100,
+                          )
+                        : 0}
+                      % of previous step
+                    </small>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <p>
+              Returning browsers: {data.returningVisitors} had two or more
+              sessions within this period. New tabs can start new sessions; this
+              is not proof of a return on another day.
+            </p>
+          </section>
+          <section>
+            <h2>Saves & lookup experience</h2>
+            <p>
+              Save sources and non-whitespace character counts; length does not
+              classify Mandarin words or sentences. Lookup time runs from
+              selection until a result or error is shown, including cached and
+              sample results.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Breakdown</th>
+                  <th>Events</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.breakdowns.map((row) => (
+                  <tr key={row.label}>
+                    <td>{row.label.replaceAll("_", " ")}</td>
+                    <td>{row.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!data.breakdowns.length && <p>No detailed events yet.</p>}
+            <p>
+              Transcription outcomes count terminal results observed while the
+              upload screen is in use, not background completions after leaving.
+              Feedback clicks do not confirm survey submissions. Detailed
+              feature data requires consent.
+            </p>
           </section>
           <section>
             <h2>Daily reach (UTC)</h2>

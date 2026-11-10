@@ -14,6 +14,10 @@ export const analyticsNames = [
   "video_imported",
   "request_failed",
   "limit_reached",
+  "lookup_failed",
+  "transcription_completed",
+  "transcription_failed",
+  "feedback_clicked",
 ] as const;
 export const analyticsEventSchema = z
   .object({
@@ -39,6 +43,14 @@ export const analyticsEventSchema = z
       ])
       .optional(),
     seconds: z.number().int().min(1).max(30).optional(),
+    source: z.enum(["sample", "youtube", "audio", "unknown"]).optional(),
+    selectionLength: z.enum(["1–4", "5–15", "16+"]).optional(),
+    latency: z.enum(["under 1s", "1–3s", "3–10s", "10s+"]).optional(),
+    delivery: z.enum(["sample", "cache", "request"]).optional(),
+    failure: z
+      .enum(["limit", "session", "network", "service", "invalid", "other"])
+      .optional(),
+    funnelStep: z.number().int().min(1).max(5).optional(),
   })
   .strict()
   .superRefine((event, ctx) => {
@@ -48,7 +60,13 @@ export const analyticsEventSchema = z
         event.visitorId ||
         event.sessionId ||
         event.detail ||
-        event.seconds)
+        event.seconds ||
+        event.source ||
+        event.selectionLength ||
+        event.latency ||
+        event.delivery ||
+        event.failure ||
+        event.funnelStep)
     )
       ctx.addIssue({
         code: "custom",
@@ -59,9 +77,71 @@ export const analyticsEventSchema = z
         code: "custom",
         message: "Duration is only accepted for visible time.",
       });
+    for (const [field, allowed] of [
+      ["source", ["phrase_saved"]],
+      ["selectionLength", ["phrase_saved"]],
+      ["latency", ["translation_received", "lookup_failed"]],
+      ["delivery", ["translation_received"]],
+      ["failure", ["lookup_failed"]],
+    ] as const) {
+      if (
+        event[field] !== undefined &&
+        !(allowed as readonly string[]).includes(event.name)
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: `Unexpected ${field} for this event.`,
+        });
+    }
   });
 export type AnalyticsEvent = z.infer<typeof analyticsEventSchema>;
 export type StoredAnalyticsEvent = AnalyticsEvent & { receivedAt: string };
+
+export const funnelLabels = [
+  "Visited",
+  "Opened workspace",
+  "Received translation",
+  "Saved vocabulary",
+  "Answered flashcard",
+];
+export const breakdownFields = [
+  "source",
+  "selectionLength",
+  "latency",
+  "delivery",
+  "failure",
+] as const;
+export function engagementSummary(events: StoredAnalyticsEvent[]) {
+  const sessions = new Map<string, { visitor: string; step: number }>();
+  const breakdowns: Record<string, number> = {};
+  for (const event of events) {
+    if (!event.visitorId || !event.sessionId) continue;
+    const key = `${event.visitorId}:${event.sessionId}`;
+    const old = sessions.get(key);
+    sessions.set(key, {
+      visitor: event.visitorId,
+      step: Math.max(old?.step ?? 0, event.funnelStep ?? 0),
+    });
+    for (const field of breakdownFields)
+      if (event[field]) {
+        const label = `${event.name} / ${field} / ${event[field]}`;
+        breakdowns[label] = (breakdowns[label] ?? 0) + 1;
+      }
+  }
+  const visits = new Map<string, number>();
+  for (const session of sessions.values())
+    visits.set(session.visitor, (visits.get(session.visitor) ?? 0) + 1);
+  return {
+    returningVisitors: [...visits.values()].filter((count) => count > 1).length,
+    funnel: funnelLabels.map((label, index) => ({
+      label,
+      sessions: [...sessions.values()].filter((s) => s.step > index).length,
+    })),
+    breakdowns: Object.entries(breakdowns)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([label, count]) => ({ label, count })),
+  };
+}
 
 export function estimateReach(
   uniqueVisitors: number,
@@ -132,6 +212,7 @@ export function summarizeAnalytics(events: StoredAnalyticsEvent[]) {
     [...sessions.values()].filter((s) => s.interacted).map((s) => s.visitor),
   );
   return {
+    ...engagementSummary(events),
     reachEstimate: estimateReach(
       visitors.size,
       pageViews,

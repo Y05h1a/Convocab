@@ -73,6 +73,47 @@ it("returns complete summaries for more than 100,000 events", async () => {
   expect(ordered(result)).toEqual(ordered(summarizeAnalytics(events)));
   expect(result.pageViews).toBe(100005);
 }, 30000);
+it("aggregates ordered session progress, returning browsers and safe metadata without raw IDs", async () => {
+  const linked = { ...base, visitorId: "a", sessionId: "one" };
+  const events: StoredAnalyticsEvent[] = [
+    { ...linked, funnelStep: 2 },
+    {
+      ...linked,
+      name: "translation_received",
+      funnelStep: 3,
+      latency: "1–3s",
+      delivery: "request",
+    },
+    {
+      ...linked,
+      name: "phrase_saved",
+      funnelStep: 4,
+      source: "youtube",
+      selectionLength: "5–15",
+    },
+    { ...linked, name: "review_answered", funnelStep: 5 },
+    { ...linked, sessionId: "two", funnelStep: 2 },
+    {
+      ...linked,
+      visitorId: "b",
+      sessionId: "three",
+      name: "lookup_failed",
+      failure: "network",
+      latency: "10s+",
+      funnelStep: 2,
+    },
+    base,
+  ];
+  const { source } = collection(events);
+  const report = await aggregateAnalytics(source, "2026-11-01");
+  expect(ordered(report)).toEqual(ordered(summarizeAnalytics(events)));
+  expect(report.returningVisitors).toBe(1);
+  expect(report.funnel.map((step) => step.sessions)).toEqual([3, 3, 1, 1, 1]);
+  expect(report.breakdowns).toContainEqual({
+    label: "phrase_saved / source / youtube",
+    count: 1,
+  });
+});
 it("handles empty and unlinked-only periods without inventing unique visitors", async () => {
   for (const events of [[], [base, base]]) {
     const { source } = collection(events);

@@ -1,16 +1,11 @@
+import { openFixture } from "./fixtures";
 import { test, expect } from "@playwright/test";
 for (const backwards of [false, true]) {
   test(`selects and saves text across transcript lines (${backwards ? "backward" : "forward"})`, async ({
     page,
   }) => {
     await page.goto("/learn");
-    await page
-      .locator(".page-footer")
-      .getByRole("button", { name: "Help", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: "Explore sample", exact: true })
-      .click();
+    await openFixture(page);
     const lines = page.locator(".segment-text");
     const texts = await lines.allTextContents();
     const expected = [texts[0].slice(3), texts[1], texts[2].slice(0, 5)].join(
@@ -64,13 +59,7 @@ test("local demo captures a phrase, persists it, and records a flashcard answer"
     page.getByRole("heading", { name: "Learn", exact: true }),
   ).toBeVisible();
   await page.screenshot({ path: "tmp/home-desktop.png", fullPage: true });
-  await page
-    .locator(".page-footer")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   await page
     .getByRole("button", { name: "Look up line 1", exact: true })
     .click();
@@ -153,13 +142,7 @@ test("mobile layout and keyboard lookup remain usable", async ({ page }) => {
     ),
   ).toBe(true);
   await page.screenshot({ path: "tmp/home-mobile.png", fullPage: true });
-  await page
-    .locator(".page-footer")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   await page
     .getByRole("button", { name: "Look up line 2", exact: true })
     .focus();

@@ -1,6 +1,11 @@
 import "server-only";
 import type { Collection, Document } from "mongodb";
-import { estimateReach, type summarizeAnalytics } from "./analytics-schema";
+import {
+  estimateReach,
+  funnelLabels,
+  breakdownFields,
+  type summarizeAnalytics,
+} from "./analytics-schema";
 
 const pageView = { $eq: ["$name", "page_view"] };
 const visitor = { $ifNull: ["$visitorId", null] };
@@ -20,6 +25,59 @@ const sumIf = (condition: Document) => ({ $sum: { $cond: [condition, 1, 0] } });
 // Group by scalar keys, not arrays of IDs. Separate pipelines allow MongoDB to
 // spill grouping work to disk; $facet/$addToSet would impose memory/doc limits.
 export const analyticsPipelines: Record<string, Document[]> = {
+  returning: [
+    {
+      $match: {
+        visitorId: { $type: "string" },
+        sessionId: { $type: "string" },
+      },
+    },
+    { $group: { _id: { visitor: "$visitorId", session: "$sessionId" } } },
+    { $group: { _id: "$_id.visitor", sessions: { $sum: 1 } } },
+    { $match: { sessions: { $gt: 1 } } },
+    { $count: "count" },
+  ],
+  funnel: [
+    {
+      $match: {
+        visitorId: { $type: "string" },
+        sessionId: { $type: "string" },
+        funnelStep: { $gte: 1 },
+      },
+    },
+    {
+      $group: {
+        _id: { visitor: "$visitorId", session: "$sessionId" },
+        step: { $max: "$funnelStep" },
+      },
+    },
+    { $group: { _id: "$step", count: { $sum: 1 } } },
+  ],
+  breakdowns: [
+    {
+      $match: {
+        visitorId: { $type: "string" },
+        sessionId: { $type: "string" },
+      },
+    },
+    {
+      $project: {
+        name: 1,
+        fields: breakdownFields.map((field) => ({ field, value: `$${field}` })),
+      },
+    },
+    { $unwind: "$fields" },
+    { $match: { "fields.value": { $type: "string" } } },
+    {
+      $group: {
+        _id: {
+          $concat: ["$name", " / ", "$fields.field", " / ", "$fields.value"],
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ],
   totals: [
     {
       $group: {
@@ -155,6 +213,16 @@ export async function aggregateAnalytics(
   const unlinkedViews = total.unlinkedViews ?? 0;
   const engagedVisitors = people.engagedVisitors ?? 0;
   return {
+    returningVisitors: rows.returning[0]?.count ?? 0,
+    funnel: funnelLabels.map((label, index) => ({
+      label,
+      sessions: rows.funnel
+        .filter((row) => row._id > index)
+        .reduce((sum, row) => sum + row.count, 0),
+    })),
+    breakdowns: rows.breakdowns
+      .map((row) => ({ label: row._id, count: row.count }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
     uniqueVisitors,
     pageViews,
     unlinkedViews,

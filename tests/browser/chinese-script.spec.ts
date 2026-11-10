@@ -1,3 +1,4 @@
+import { openFixture } from "./fixtures";
 import { test, expect } from "@playwright/test";
 
 test("Simplified selections preserve the source and the display choice survives refresh", async ({
@@ -7,13 +8,7 @@ test("Simplified selections preserve the source and the display choice survives 
   const script = page.getByRole("combobox", { name: "Chinese script" });
   await expect(script).toBeEnabled();
   await script.selectOption("simplified");
-  await page
-    .locator(".sidebar-bottom")
-    .getByRole("button", { name: "Help", exact: true })
-    .click();
-  await page
-    .getByRole("button", { name: "Explore sample", exact: true })
-    .click();
+  await openFixture(page);
   const transcript = page.locator(".segment-text");
   await expect(transcript.first()).toHaveText("你好，我想点一杯茶。");
   await transcript.first().evaluate(() => {
@@ -54,7 +49,10 @@ test("script switch fits on mobile and demo status lives below Help", async ({
 }) => {
   await page.goto("/learn");
   await expect(page.locator(".topbar")).not.toContainText("Local demo");
-  const help = await page.locator(".sidebar-bottom .help-button").boundingBox();
+  const help = await page
+    .locator(".sidebar-bottom")
+    .getByRole("button", { name: "Help", exact: true })
+    .boundingBox();
   const status = await page.locator(".sidebar-mode").boundingBox();
   expect(status!.y).toBeGreaterThan(help!.y + help!.height);
   await page.setViewportSize({ width: 390, height: 844 });

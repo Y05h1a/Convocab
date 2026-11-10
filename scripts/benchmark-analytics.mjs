@@ -49,7 +49,7 @@ try {
           await page.waitForTimeout(250);
           if (mode === 'prompt') await page.getByRole('button', { name: 'Allow usage analytics' }).waitFor();
           if (mode === 'disabled') assert.equal(await page.locator('.analytics-choice').count(), 0);
-          if (mode === 'consented') await page.getByRole('button', { name: /Usage privacy · on/ }).waitFor();
+          if (mode === 'consented') await page.getByRole('button', { name: /Usage analytics.*Allowed/ }).first().waitFor();
           const metrics = await page.evaluate(() => {
             const nav = performance.getEntriesByType('navigation')[0];
             const scripts = performance.getEntriesByType('resource').filter(e => e.initiatorType === 'script');

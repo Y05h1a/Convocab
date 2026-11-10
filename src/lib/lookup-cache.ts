@@ -12,6 +12,7 @@ export function createLookupCache<T>(capacity = 100, ttlMs = 15 * 60_000) {
     return entry.value;
   };
   return {
+    cached: (key: string) => peek(key) !== undefined,
     has: (key: string) => peek(key) !== undefined || pending.has(key),
     get(key: string, load: () => Promise<T>): Promise<T> {
       const cached = peek(key);

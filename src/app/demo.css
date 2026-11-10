@@ -37,7 +37,7 @@
 }
 .demo-allowance-panel {
   padding: 18px 0 6px;
-  max-width: 850px;
+  width: 100%;
 }
 .demo-allowance-panel p {
   font-size: 12px;
@@ -45,7 +45,7 @@
 }
 .allowance-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
   gap: 16px;
 }
 .allowance span {
@@ -123,7 +123,7 @@
     padding: 32px 0;
   }
   .allowance-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   }
 }
 

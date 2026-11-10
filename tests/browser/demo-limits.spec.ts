@@ -39,6 +39,23 @@ test("demo notices, allowances and feedback work on desktop and mobile", async (
     await expect(
       page.getByRole("meter", { name: "Translations remaining" }),
     ).toBeVisible();
+    const panel = page.locator(".demo-allowance-panel");
+    await expect(panel).not.toContainText("Label batches");
+    await expect(panel).not.toContainText("Attempts count");
+    await expect(
+      page.getByRole("meter", { name: "Translations remaining" }),
+    ).toHaveAttribute("max", "20");
+    await expect(
+      page.getByRole("meter", { name: "New lessons remaining" }),
+    ).toHaveAttribute("max", "1");
+    await expect(panel.locator("em")).toContainText(
+      "Account places are limited;",
+    );
+    if (width > 1000) {
+      const bars = await page.getByRole("meter").all();
+      const boxes = await Promise.all(bars.map((bar) => bar.boundingBox()));
+      expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBe(1);
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

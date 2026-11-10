@@ -6,15 +6,18 @@ import { HttpError, limited } from "./http";
 import { mandarin } from "./mandarin";
 import {
   customLessonRequest,
+  guestCustomLessonRequest,
   type CustomLesson,
   type CustomLessonSummary,
   type CustomLessonPage,
 } from "./custom-lesson";
 import { generateCustomContent } from "./custom-lesson-provider";
+import { guestExpiry, isGuest } from "./guest-limits";
 
 export type CustomLessonDoc = Owned<CustomLesson> & {
   startedAt: Date;
   attempt: string;
+  expiresAt?: Date;
 };
 const leaseMs = 120_000;
 async function collection() {
@@ -50,7 +53,8 @@ function publicLesson(doc: CustomLessonDoc): CustomLesson {
 }
 export async function getCustomLesson(userId: string, id: string) {
   const doc = await (await collection()).findOne({ userId, _id: id });
-  if (!doc) throw new HttpError(404, "This custom lesson was not found.");
+  if (!doc || (doc.expiresAt && doc.expiresAt.getTime() <= Date.now()))
+    throw new HttpError(404, "This custom lesson was not found.");
   return publicLesson(doc);
 }
 export async function listCustomLessons(
@@ -75,6 +79,7 @@ export async function listCustomLessons(
     .find(
       {
         userId,
+        ...(isGuest(userId) ? { expiresAt: { $gt: new Date() } } : {}),
         ...(before
           ? {
               $or: [
@@ -98,12 +103,23 @@ export async function listCustomLessons(
   };
 }
 export async function createCustomLesson(userId: string, input: unknown) {
-  const { wordIds, options } = customLessonRequest.parse(input);
-  const saved = await (
-    await collections()
-  ).words
-    .find({ userId, id: { $in: wordIds } })
-    .toArray();
+  const guest = isGuest(userId);
+  const expiresAt = guestExpiry(userId);
+  if (guest && (!expiresAt || expiresAt.getTime() <= Date.now()))
+    throw new HttpError(
+      401,
+      "Your guest session expired. Refresh and try again.",
+    );
+  const guestInput = guest ? guestCustomLessonRequest.parse(input) : null;
+  const parsed = guestInput ?? customLessonRequest.parse(input);
+  const { wordIds, options } = parsed;
+  const saved = guestInput
+    ? guestInput.guestWords
+    : await (
+        await collections()
+      ).words
+        .find({ userId, id: { $in: wordIds } })
+        .toArray();
   if (saved.length !== wordIds.length)
     throw new HttpError(
       400,
@@ -159,7 +175,12 @@ export async function createCustomLesson(userId: string, input: unknown) {
         ],
       },
       {
-        $setOnInsert: { id, userId, createdAt: startedAt.toISOString() },
+        $setOnInsert: {
+          id,
+          userId,
+          createdAt: startedAt.toISOString(),
+          ...(expiresAt ? { expiresAt } : {}),
+        },
         $set: {
           title: `Practice: ${words
             .slice(0, 3)

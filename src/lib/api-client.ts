@@ -1,5 +1,12 @@
 /** Browser requests to Convocab; never expose an HTML error page as a JSON error. */
 import { trackAnalytics } from "./analytics-client";
+class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 export async function api<T>(
   path: string,
   body?: unknown,
@@ -15,10 +22,16 @@ export async function api<T>(
   });
   const unexpectedResponse = () => {
     if (response.redirected || response.status === 401)
-      return new Error("Session expired. Refresh and sign in again.");
+      return new ApiError("Session expired. Refresh and sign in again.", 401);
     if (response.status >= 500)
-      return new Error("Convocab is temporarily unavailable. Try again later.");
-    return new Error("Unexpected response. Refresh and try again.");
+      return new ApiError(
+        "Convocab is temporarily unavailable. Try again later.",
+        response.status,
+      );
+    return new ApiError(
+      "Unexpected response. Refresh and try again.",
+      response.status,
+    );
   };
   const contentType = response.headers
     .get("content-type")
@@ -54,10 +67,11 @@ export async function api<T>(
             ? "upload"
             : "other",
     );
-    throw new Error(
+    throw new ApiError(
       typeof data?.error === "string"
         ? data.error
         : `Request failed (HTTP ${response.status}). Please try again.`,
+      response.status,
     );
   }
   if (response.ok && path === "youtube" && body)

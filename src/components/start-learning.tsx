@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { SignInButton, SignUpButton, useAuth } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
+import { RegistrationOptions } from "./registration-options";
 
 export const authPrivacy =
   "Convocab does not store your passwords or receive your Google or Microsoft password. Clerk manages sign-in and stores the account and session information needed to authenticate you. Convocab links your learning data to your account ID.";
@@ -61,24 +62,7 @@ function Start({
       >
         <div className="start-options">
           {auth ? (
-            <div className="start-auth-actions">
-              <SignInButton
-                mode="modal"
-                forceRedirectUrl="/learn"
-                signUpForceRedirectUrl="/learn"
-              >
-                <Button onClick={() => setOpen(false)}>Sign in</Button>
-              </SignInButton>
-              <SignUpButton
-                mode="modal"
-                forceRedirectUrl="/learn"
-                signInForceRedirectUrl="/learn"
-              >
-                <Button variant="outline" onClick={() => setOpen(false)}>
-                  Create an account
-                </Button>
-              </SignUpButton>
-            </div>
+            <RegistrationOptions />
           ) : (
             <p className="muted">
               Account sign-in is not configured on this installation. You can

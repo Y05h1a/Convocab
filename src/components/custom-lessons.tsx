@@ -33,11 +33,15 @@ const errorMessage = (error: unknown) =>
     : "The lesson could not be loaded. Please try again.";
 export function CustomLessons({
   cloud,
+  online,
+  ensureGuest,
   canGenerate,
   blockedReason,
   library,
 }: {
   cloud: boolean;
+  online: boolean;
+  ensureGuest: () => Promise<void>;
   canGenerate: boolean;
   blockedReason?: string;
   library: Library;
@@ -61,10 +65,11 @@ export function CustomLessons({
   const [busy, setBusy] = useState(false);
   const load = useCallback(
     async (before?: string) => {
-      if (!cloud) return;
+      if (!online) return;
       setLoading(true);
       setListError("");
       try {
+        await ensureGuest();
         const page = await api<CustomLessonPage>(
           `custom-lessons${before ? `?before=${encodeURIComponent(before)}` : ""}`,
         );
@@ -85,7 +90,7 @@ export function CustomLessons({
         setLoading(false);
       }
     },
-    [cloud],
+    [online],
   );
   useEffect(() => {
     void load();
@@ -135,9 +140,37 @@ export function CustomLessons({
     setBusy(true);
     setError("");
     try {
+      await ensureGuest();
       const lesson = await api<CustomLesson>("custom-lessons", {
         wordIds,
         options: lessonOptions,
+        ...(!cloud
+          ? {
+              guestWords: library.words
+                .filter((word) => wordIds.includes(word.id))
+                .map(
+                  ({
+                    id,
+                    text,
+                    pinyin,
+                    meaning,
+                    context,
+                    registers,
+                    domains,
+                  }) => ({
+                    id,
+                    text,
+                    pinyin: pinyin.slice(0, 300),
+                    meaning: meaning.slice(0, 500),
+                    context: lessonOptions.includeSourceContext
+                      ? context.slice(0, 240)
+                      : "",
+                    registers,
+                    domains,
+                  }),
+                ),
+            }
+          : {}),
       });
       setCurrent(lesson);
       setPicker(false);
@@ -170,18 +203,26 @@ export function CustomLessons({
             Read and practise with sentences based on your saved vocabulary.
           </p>
         </div>
-        <Button onClick={openPicker} disabled={!cloud || !canGenerate || busy}>
+        <Button onClick={openPicker} disabled={!online || !canGenerate || busy}>
           <Plus size={17} />
           Create a lesson
         </Button>
       </div>
-      {!cloud ? (
+      {!cloud && (
+        <p className="custom-notice">
+          Guests can create one lesson per day from 5–10 saved expressions.
+          Selected vocabulary is sent for generation; guest lessons expire with
+          your 24-hour guest session.
+        </p>
+      )}
+      {!online ? (
         <div className="empty-state">
           <BookOpen size={32} />
           <h2>Create a lesson</h2>
           <p>
-            Sign in to your cloud workspace and save at least five different
-            words or phrases. Then create a personal lesson to keep and revisit.
+            Lesson generation is unavailable in this local preview. When
+            connected, save at least five different words or phrases to create a
+            lesson.
           </p>
         </div>
       ) : (

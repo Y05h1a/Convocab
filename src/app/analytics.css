@@ -15,13 +15,6 @@
   border-radius: 14px;
   box-shadow: 0 4px 24px #0002;
 }
-/* Leave both the sidebar and footer Help controls accessible on Learn. */
-@media (min-width: 761px) {
-  .analytics-choice[data-page="/learn"] {
-    left: 50%;
-    transform: translateX(-50%);
-  }
-}
 /* Dialogs can live inside their own stacking contexts. Keep the optional notice
    out of the way while learning controls are open, without changing consent. */
 body:has(.lookup-panel, [role="dialog"]) .analytics-choice {
@@ -53,6 +46,478 @@ body:has(.lookup-panel, [role="dialog"]) .analytics-choice {
 .analytics-settings {
   font-size: 11px;
   opacity: 0.9;
+}
+.analytics-help-button span {
+  text-align: left;
+}
+.analytics-help-button small {
+  display: block;
+  font-size: 10px;
+  opacity: 0.8;
+}
+.analytics-help-button:hover,
+.help-button:hover {
+  color: var(--foreground);
+}
+.analytics-dialog .analytics-choice-panel {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  padding: 12px 0 0;
+}
+.analytics-dialog .analytics-choice-panel button {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.analytics-dialog .analytics-choice-panel button + button {
+  color: var(--foreground);
+  background: var(--surface-soft);
+}
+.analytics-funnel {
+  padding-left: 22px;
+}
+.workspace-support {
+  position: fixed;
+  left: 21px;
+  bottom: 64px;
+  width: 190px;
+  z-index: 11;
+  padding-top: 0;
+}
+@media (min-width: 761px) {
+  :root:not([data-theme]) .workspace-support,
+  :root[data-theme="studio"] .workspace-support {
+    --foreground: #fafafa;
+    --muted: #c4c7cf;
+    --primary: #ff6676;
+  }
+}
+.sidebar {
+  padding-bottom: 220px;
+}
+@media (max-width: 1279px) and (min-width: 761px) {
+  .workspace-support {
+    width: 174px;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .workspace-support {
+    position: static;
+    order: 2;
+    width: auto;
+    margin: 0 16px 64px;
+    padding: 12px 16px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .workspace-support .help-button {
+    max-width: 240px;
+  }
+  .workspace-support .sidebar-mode {
+    display: none;
+  }
+}
+.usage-summary {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--surface);
+}
+.usage-summary table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+.usage-summary caption {
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 16px;
+  color: var(--foreground);
+}
+.usage-summary caption small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 5px;
+}
+.usage-summary thead th {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding-block: 12px;
+}
+.usage-summary th span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.usage-summary th svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.usage-summary tbody tr:nth-child(odd) {
+  background: var(--surface-soft);
+}
+.usage-summary tbody td b {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.usage-summary td small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.usage-summary tbody td:last-child {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+.usage-summary tbody tr:last-child td {
+  font-size: 11px;
+}
+.usage-summary th,
+.usage-summary td {
+  padding: 8px 5px;
+  border-bottom: 1px solid var(--border);
+}
+.usage-summary th {
+  font-weight: 500;
+}
+.usage-summary th:first-child {
+  width: 40%;
+}
+.usage-summary p {
+  margin-top: 10px;
+}
+.help-limits {
+  margin-top: 10px;
+}
+.help-limits summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+.account-page {
+  margin: 0 auto;
+  max-width: 520px;
+  width: 100%;
+  padding: 40px 24px;
+}
+.account-page h1 {
+  margin: 22px 0 12px;
+  font-size: 28px;
+}
+.account-page > p {
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.account-form {
+  display: flex;
+  justify-content: center;
+}
+.account-links {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+}
+.account-links a {
+  text-decoration: underline;
+}
+.registration-options > p {
+  margin-bottom: 14px;
+}
+.analytics-funnel li {
+  padding: 6px;
+}
+.analytics-funnel li span {
+  margin-left: 12px;
+}
+.analytics-dashboard td {
+  overflow-wrap: anywhere;
+}
+
+.help-dialog {
+  width: min(860px, calc(100vw - 32px));
+  max-width: 860px;
+}
+.help-steps {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0;
+  display: flex;
+  gap: 6px;
+}
+.help-steps li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.help-steps li > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.help-steps button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 5px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+}
+.help-steps button[aria-current="step"] {
+  color: var(--foreground);
+  border-color: var(--primary);
+  background: var(--accent-soft);
+  box-shadow: inset 0 -3px var(--primary);
+}
+.help-step-number {
+  font-size: 10px;
+  position: absolute;
+  top: 4px;
+  left: 8px;
+}
+.help-demo {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--surface-soft);
+}
+.help-demo-caption {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+}
+.help-scene {
+  min-height: 200px;
+  max-width: 440px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.help-scene > small {
+  color: var(--muted);
+  text-align: center;
+}
+.help-source-options,
+.help-player,
+.help-review {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.help-source-options > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+}
+.help-source-options svg {
+  width: 20px;
+}
+.help-player {
+  width: 100%;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: 10px;
+}
+.help-player > span {
+  flex: 1;
+  letter-spacing: 3px;
+  color: var(--muted);
+}
+.help-player b {
+  color: var(--primary);
+}
+.help-transcript {
+  font-size: 26px;
+}
+.help-transcript mark {
+  background: var(--accent-soft);
+  color: var(--foreground);
+  border-bottom: 3px solid var(--primary);
+  padding: 3px;
+}
+.help-pointer {
+  color: var(--primary);
+  margin-top: -12px;
+}
+.help-translation {
+  width: 100%;
+  max-width: 340px;
+  display: grid;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 6px 16px #0001;
+}
+.help-translation strong {
+  font-size: 22px;
+}
+.help-translation small {
+  font-size: 13px;
+  color: var(--muted);
+  margin-left: 10px;
+  font-weight: 400;
+}
+.help-bank {
+  font-size: 11px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: grid;
+  gap: 4px;
+}
+.help-save {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-soft);
+  color: var(--foreground);
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.help-flashcard {
+  display: grid;
+  text-align: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  width: min(100%, 300px);
+  padding: 22px;
+  box-shadow: 5px 5px 0 var(--accent-soft);
+}
+.help-flashcard > span:first-child {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+}
+.help-flashcard strong {
+  font-size: 34px;
+}
+.help-review > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.help-review > span:last-child {
+  background: var(--accent-soft);
+}
+.help-instruction {
+  min-height: 110px;
+  padding-top: 18px;
+}
+.help-instruction h3 {
+  font-size: 19px;
+  margin-bottom: 8px;
+}
+.help-instruction p,
+.help-bottom p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.help-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.help-controls > span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.help-bottom {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.help-bottom p {
+  flex: 1;
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .help-dialog {
+    padding: 20px 16px;
+  }
+  .help-steps {
+    gap: 4px;
+    margin: 16px 0;
+  }
+  .help-steps li {
+    gap: 0;
+  }
+  .help-steps li > svg {
+    display: none;
+  }
+  .help-steps button {
+    font-size: 9px;
+    min-height: 78px;
+    gap: 6px;
+  }
+  .help-demo {
+    padding: 12px;
+  }
+  .help-source-options {
+    gap: 6px;
+  }
+  .help-source-options > span {
+    font-size: 10px;
+    padding: 8px;
+  }
+  .help-player {
+    padding: 10px;
+    gap: 8px;
+  }
+  .help-player > span {
+    letter-spacing: 0;
+  }
+  .help-instruction {
+    min-height: 150px;
+  }
+  .help-bottom {
+    display: block;
+  }
+  .help-controls .button {
+    padding: 10px;
+    font-size: 12px;
+  }
 }
 .analytics-dashboard {
   max-width: 1000px;
