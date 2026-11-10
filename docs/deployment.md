@@ -120,7 +120,7 @@ Guest sessions use a signed HttpOnly cookie, expire after 24 hours, and have no 
 
 Per guest, daily limits are 1 recording (5 minutes / 10 MB), 3 YouTube imports, 20 translations and 1 generated lesson. Across all guests, the daily ceilings are 10 recordings, 30 YouTube imports, 200 translations and 100 new sessions. Quotas reset at midnight Pacific and count attempts, so failed requests can consume allowance. Real demo processing uses your provider credits. Limits are defined in `src/lib/guest.ts` and `src/lib/guest-limits.ts`.
 
-Guest word banks and reviews remain in browser storage. Sign-in opens the account workspace without transferring demo data. For local guest testing, add `CRON_SECRET` to `.env.local` and run the cleanup route using a Bearer header yourself; Vercel does not schedule local jobs. Never send the secret in a URL or commit it.
+Guest word banks and reviews remain in browser storage. After signing in, users can explicitly import guest words and word banks into their account; recordings and review history are not transferred. The browser copy is retained. For local guest testing, add `CRON_SECRET` to `.env.local` and run the cleanup route using a Bearer header yourself; Vercel does not schedule local jobs. Never send the secret in a URL or commit it.
 
 If a guest audio submission timed out before its provider job ID was stored (`submitting` or `submission_unknown`), cleanup removes its Blob audio but retains the record and reports failure. Reconcile the potential job in AssemblyAI and save its job ID for cleanup, or confirm that no job was accepted before marking the record `failed`. This prevents silently discarding the only reference to an uncertain provider submission.
 
@@ -185,3 +185,102 @@ Push normal UI/code changes to the repository to trigger new deployments. The st
 | AI request times out or reports quota                 | Provider model/key availability, provider quotas, and Vercel function duration settings. AI generation routes request a 60-second maximum. |
 
 See [development and feature details](development.md) for service behavior, app limits, and local troubleshooting.
+
+## Guest-word import and user-facing limit messages
+
+Guest vocabulary is now offered for import after signing in (new and existing accounts). The user explicitly selects **Import guest words**, then **Import words**. The browser copy is retained, even after success. Bank names, text, pinyin, meaning, context and labels transfer. Recordings, transcripts, source playback links, review history and generated lessons do not transfer. Matching text and meaning in the same named bank are skipped; existing entries are not overwritten. Confirmed imports are remembered separately for each account. Interrupted imports can resume. The endpoint requires an authenticated account, checks the request origin and expected account identity, accepts bounded vocabulary fields only, and applies the existing word-save/bank-creation quotas. It never accepts a guest recording's owner or source ID as account ownership.
+
+The messages below are the application-controlled messages. Provider names belong in operator documentation and processing disclosures, not in limit errors. Provider ceilings can change independently of the application allowances; a generic service-rate response does not justify promising a specific reset time.
+
+### Application allowances
+
+| Activity | Signed-in / guest per day | Shared day / month |
+| --- | --- | --- |
+| Translation | 50 / 20 | 600 / 12,000; guests additionally share 200/day |
+| Audio upload | 2 / 1 | 20 / 400; guests additionally share 10/day |
+| Video import | 3 / 3 | 100 / 2,000; guests additionally share 30/day |
+| Lesson creation | 2 / 1 | 20 / 400 |
+| Automatic vocabulary suggestions | 2 batches / unavailable | 20 / 400; background failures do not interrupt study |
+| Word saving, including imports | 300 / browser-local | No additional app-wide save cap |
+| Word bank creation, including imports | 30 / browser-local | No additional app-wide bank cap |
+| Background-image upload | 20 / browser-local | No additional app-wide image cap |
+| New guest sessions | 100 shared/day | Existing valid guest sessions remain usable |
+
+Daily application quotas reset at midnight Pacific; monthly application counters reset on the 1st, Pacific time. Failed attempts can consume allowances. The exact message templates are:
+
+- Personal: **Your daily {activity} allowance is used up. Resets at midnight Pacific.**
+- Shared: **This demo's daily {activity} allowance is used up. Resets at midnight Pacific.**
+- Monthly: **This demo's monthly {activity} allowance is used up. Resets on the 1st (Pacific time).**
+- New guest sessions: **Today's guest places are full. Try after midnight Pacific, or sign in to an existing account.**
+
+Activity names are translation, audio upload, video import, lesson creation, vocabulary suggestion, word saving, word bank creation, and background upload. Guest-pool restrictions identify guest translation, guest audio upload, or guest video import.
+
+### Provider, storage and hosting limits
+
+| Condition | Message |
+| --- | --- |
+| Gemini explicitly reports a daily quota | **Translation has reached its daily service allowance. Try after midnight Pacific.** Lesson creation and Vocabulary suggestions use their own feature names. |
+| Gemini, AssemblyAI or Supadata credits exhausted | **{Feature} is paused: this demo’s credits are used up. Please try again later.** Features: Translation, Lesson creation, Vocabulary suggestions, Audio transcription, Video import. |
+| Provider 429 without a reliable reset classification | **{Feature} is busy or has reached its service allowance. Please try again later.** |
+| Provider unavailable/authentication failure | **{Feature} is temporarily unavailable. Please try again later.** |
+| Supadata application monthly ceiling (`SUPADATA_MONTHLY_CAP`, default 100) | **This demo’s monthly caption retrieval allowance is used up. Try an existing lesson or audio upload.** Direct extraction/cached captions can still succeed without this fallback. |
+| MongoDB explicit storage exhaustion | **Sorry, this demo has reached its storage capacity. New saves and uploads are paused.** |
+| Database connection pressure | **Your library is temporarily busy. Please try again shortly.** |
+| Database unavailable, including unclassified transfer throttling | **Your library is temporarily unavailable. Please try again later.** |
+| Blob upload rate limit | **Audio uploads are busy. Please wait a moment and try again.** |
+| Blob store suspended/unavailable | **Audio uploads are temporarily unavailable. Please try again later.** Suspension alone does not prove a storage quota. |
+| Expired upload authorization | **Your upload session expired. Please select the file again.** |
+| Hosting/payment allowance response (402) to an already loaded app | **Sorry, this demo has reached its hosting allowance. Please try again later.** |
+| Platform throttling (429) | **The demo is busy. Please wait a moment and try again.** |
+| Function/request timeout (504/408) | **This is taking too long. Check whether it completed before trying again.** No automatic retry of mutations. |
+| Other hosting/server failure | **Convocab is temporarily unavailable. Please try again later.** |
+| Connection failure | **Couldn't connect. Check your connection and try again.** |
+| Browser storage full/blocked | **Browser storage is full or blocked. Export your word bank before leaving.** Guest settings also explain exporting before clearing site data. |
+
+AssemblyAI transcribes audio; Gemini performs translation. Quota handling must use the failing interaction, not call transcription a translation failure. MongoDB code 8000 alone is insufficient to identify full storage; the classifier requires an explicit storage-quota signal. Raw database/provider payloads are never returned.
+
+### Account and verification limits
+
+Clerk development account capacity remains 100 accounts. Existing users can still sign in. The full-state app gate and the provider `user_quota_exceeded` override both say:
+
+**All demo account places are taken. Existing users can still sign in. Please continue as a guest.**
+
+Other account messages:
+
+| Condition | Message |
+| --- | --- |
+| Cannot check capacity | **We couldn't check account availability. Try again shortly, sign in to an existing account, or continue as a guest.** |
+| Signup throttled | **Account creation is temporarily busy. Try again later or continue as a guest.** |
+| Sign-in API throttled | **Sign-in is busy. Please wait a moment and try again.** |
+| Account locked after attempts | **Too many sign-in attempts. Please try again later or continue as a guest.** |
+| Daily verification-email recipients exhausted | **Today's verification email allowance is used up. Try after midnight UTC or continue as a guest.** |
+| Monthly verification-email allowance | **This demo's monthly verification email allowance is used up. Please continue as a guest.** |
+| Monthly SMS allowance, if enabled | **This demo's monthly text-message allowance is used up. Use another sign-in method or continue as a guest.** |
+| Verification code rate limit | **Too many verification code requests. Please wait before trying again.** |
+| Too many code checks | **Too many verification attempts. Please wait before trying again.** |
+| Code resend cooldown | **Please wait at least 30 seconds before requesting another code.** |
+| Pending unverified identifiers | **Too many verification attempts are pending. Complete one before trying again.** |
+| Risk/security restriction | **Sign-in is temporarily restricted. Please try again later or continue as a guest.** |
+| Sign-in check cannot load | **The sign-in check could not load. Try another network or continue as a guest.** |
+
+The provider's configured security thresholds and delivery allowances are authoritative; this app does not hard-code them or bypass them. Email daily resets use UTC, unlike application learning quotas, which use Pacific time. Known provider error codes use Clerk's `unstable__errors` localization; this API is experimental. Unexpected/new provider codes may still use provider wording.
+
+### File and input caps
+
+- Signed-in audio: 50 MB and 15 minutes; **File too large. Choose audio up to 50 MB.** / **Choose audio no longer than 15 minutes.**
+- Guest audio: 10 MB and 5 minutes; **File too large. Guests can upload audio up to 10 MB.** / **Demo recordings can be up to 5 minutes. Sign in for recordings up to 15 minutes.**
+- Background images: 4 MB; **Choose an image under 4 MB.** Image dimensions/formats have separate validation guidance.
+- Translation selection: 300 characters; **Selected text must be 300 characters or fewer.** Context: 1,200 characters, with equivalent Sentence context wording.
+- Lesson creation: 5–10 saved words; **Choose 5–10 saved words for a lesson.**
+- Other bounded text fields use **{Field} must be {limit} characters or fewer.** Oversized API bodies use **This request is too large. Try a smaller selection.**
+- Oversized profile images use **This profile image is too large. Choose a smaller image.**
+
+### Boundaries and non-blocking caps
+
+A completely paused/blocked Vercel deployment, DNS failure, blocked Clerk hostname, or Google-hosted OAuth failure can occur before our code runs. Those external pages cannot be replaced by app code. Loaded pages translate failed API responses; a Next page error boundary offers Try again and Back to home. Build limits affect releases, not an already deployed app's interaction messages.
+
+Analytics ingestion has independent best-effort per-process bounds (240 identified events/minute, 1,000 unlinked events/minute, 5,000 active rate entries), a bounded request body/batch, and 90-day retention. Exceeding those silently drops telemetry; it must never obstruct study with a usage popup. Dashboard failures show analytics unavailable; report access stays owner-only.
+
+Library read windows (1,000 words, 50 recordings, 2,000 reviews), paged generated lessons, cache sizes and retention/cleanup windows are retrieval or lifecycle bounds, not provider quota errors. Guest recordings and generated lessons expire with their 24-hour session. Guest words remain in browser storage until the browser/user removes them.
+
+References checked for error handling: [MongoDB storage](https://www.mongodb.com/docs/atlas/reference/faq/storage/), [Clerk frontend errors](https://clerk.com/docs/guides/development/errors/frontend-api), [Clerk localization](https://clerk.com/docs/guides/customizing-clerk/localization), [Vercel function timeout](https://vercel.com/docs/errors/function_invocation_timeout). No live provider quotas were intentionally exhausted during testing.

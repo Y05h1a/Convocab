@@ -29,7 +29,7 @@ The MVP does not claim to measure fluency or prove improved retention. Future co
 | Configured guest session | Demo features plus limited real YouTube imports, audio transcription, and Gemini lookups | Vocabulary remains in the browser; imported media/transcripts are temporary server data under an anonymous owner |
 | Signed-in cloud workspace | Personal imports, cloud vocabulary and preferences, generated lessons, and batch usage-label suggestions | MongoDB Atlas and private Vercel Blob, scoped to the Clerk user ID |
 
-Guest imports require configured cloud services and cleanup secrets. Guest sessions expire after 24 hours. Signing in opens the account's separate workspace; it does not migrate guest vocabulary or imports. Cross-device persistence applies to account data, not to an unfinished review session or the browser-specific lookup-panel position.
+Guest imports require configured cloud services and cleanup secrets. Guest sessions expire after 24 hours. Signing in opens the account's workspace and offers an explicit import of browser-saved guest words and word banks. The browser copy remains intact; recordings, generated lessons and review history are not transferred. Cross-device persistence applies to account data, not to an unfinished review session or the browser-specific lookup-panel position.
 
 ### Core journeys
 

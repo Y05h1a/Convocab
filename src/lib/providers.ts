@@ -83,7 +83,7 @@ export async function translate(text: string, context: string) {
   if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL)
     throw new HttpError(
       503,
-      "Translation is not configured. You can enter a meaning yourself.",
+      "Translation is temporarily unavailable. You can enter a meaning yourself.",
     );
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL)}:generateContent`,

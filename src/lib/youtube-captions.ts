@@ -205,7 +205,7 @@ async function supadata(videoId: string) {
     await usageCount(
       "shared:supadata:" + usageDay().slice(0, 7),
       cap,
-      "Supadata monthly caption allowance used. Open an existing lesson or upload audio.",
+      "This demo’s monthly caption retrieval allowance is used up. Try an existing lesson or audio upload.",
       35,
     );
     let { status, data } = await get(endpoint);
@@ -274,8 +274,8 @@ async function retrieveUncached(videoId: string) {
     throw new HttpError(
       503,
       forceSupadata
-        ? "Supadata test mode is enabled, but SUPADATA_API_KEY is missing. Configure the key or disable YOUTUBE_FORCE_SUPADATA."
-        : "Direct caption retrieval failed. Try another captioned Mandarin video, or ask the app administrator to configure the optional Supadata fallback.",
+        ? "Video imports are temporarily unavailable. Please try again later."
+        : "Captions could not be retrieved. Try another Mandarin video with captions.",
     );
   try {
     return await supadata(videoId);

@@ -5,6 +5,9 @@ import { features } from "./config";
 import { database } from "./db";
 import { usagePolicy, usageDay, type UsageAction } from "./usage-policy";
 import { isGuest } from "./guest-limits";
+import { infrastructureError } from "./service-messages";
+import { blobErrorMessage } from "./blob-errors";
+import { allowanceMessage } from "./usage-policy";
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -17,7 +20,7 @@ export async function owner() {
   if (!features().cloud)
     throw new HttpError(
       503,
-      "Cloud services are not configured. Try the local demo.",
+      "Account storage is temporarily unavailable. Please try again later.",
     );
   const { userId } = await auth();
   if (!userId) throw new HttpError(401, "Please sign in to continue.");
@@ -29,15 +32,25 @@ export function sameOrigin(request: Request) {
     ? new URL(process.env.APP_URL).origin
     : new URL(request.url).origin;
   if (origin && origin !== expected)
-    throw new HttpError(403, "Request origin is not allowed.");
+    throw new HttpError(
+      403,
+      "Open Convocab at its main site address, then try again.",
+    );
 }
 export async function jsonBody(request: Request) {
   const text = await request.text();
-  if (text.length > 20_000) throw new HttpError(413, "Request too large.");
+  if (text.length > 20_000)
+    throw new HttpError(
+      413,
+      "This request is too large. Try a smaller selection.",
+    );
   try {
     return JSON.parse(text);
   } catch {
-    throw new HttpError(400, "Invalid JSON.");
+    throw new HttpError(
+      400,
+      "This action could not be read. Refresh and try again.",
+    );
   }
 }
 // Atomic increments admit no more than the cap, including concurrent requests.
@@ -72,28 +85,23 @@ export async function limited(userId: string, action: string, limit: number) {
     return usageCount(
       userId + ":" + action + ":" + day,
       limit,
-      "Daily " + action + " limit reached. Try tomorrow.",
+      allowanceMessage(action, "personal"),
     );
   const personal = isGuest(userId) ? policy.guest : policy.daily;
   await usageCount(
     userId + ":" + action + ":" + day,
     personal,
-    policy.provider +
-      ": daily " +
-      policy.label.toLowerCase() +
-      " allowance used. Resets at midnight Pacific.",
+    allowanceMessage(action, "personal"),
   );
   await usageCount(
     "shared:" + action + ":" + day,
     policy.sharedDaily,
-    policy.provider +
-      ": shared daily allowance used. Try tomorrow (Pacific time).",
+    allowanceMessage(action, "shared"),
   );
   await usageCount(
     "shared:" + action + ":" + day.slice(0, 7),
     policy.monthly,
-    policy.provider +
-      ": monthly demo allowance used. Keep studying saved material.",
+    allowanceMessage(action, "monthly"),
     35,
   );
 }
@@ -148,16 +156,13 @@ export async function usageStatus(userId: string) {
       remaining,
       blocked: !remaining || monthBlocked || dayBlocked,
       message: !limit
-        ? "Sign in to use this Gemini feature."
+        ? "Sign in to use this feature."
         : monthBlocked
-          ? policy.provider +
-            ": monthly demo allowance used. Saved material is available."
+          ? allowanceMessage(action, "monthly")
           : dayBlocked
-            ? policy.provider +
-              ": shared daily allowance used. Try tomorrow (Pacific time)."
+            ? allowanceMessage(action, "shared")
             : !remaining
-              ? policy.provider +
-                ": daily allowance used. Resets at midnight Pacific."
+              ? allowanceMessage(action, "personal")
               : undefined,
     };
   });
@@ -168,11 +173,16 @@ export async function handle(fn: () => Promise<Response>) {
   } catch (error) {
     if (error instanceof ZodError)
       return Response.json(
-        { error: error.issues[0]?.message || "Invalid input." },
+        { error: inputErrorMessage(error) },
         { status: 400 },
       );
     if (error instanceof HttpError)
       return Response.json({ error: error.message }, { status: error.status });
+    const known = infrastructureError(error);
+    if (known)
+      return Response.json({ error: known.message }, { status: known.status });
+    const blob = blobErrorMessage(error);
+    if (blob) return Response.json({ error: blob }, { status: 503 });
     // Do not expose provider payloads, database URLs, or private user content.
     const code =
       error instanceof Error && "code" in error ? error.code : undefined;
@@ -208,4 +218,35 @@ export async function handle(fn: () => Promise<Response>) {
       { status: 500 },
     );
   }
+}
+
+function inputErrorMessage(error: ZodError) {
+  const issue = error.issues[0];
+  if (!issue) return "Check your input and try again.";
+  const field = String(issue.path.at(-1));
+  const names: Record<string, string> = {
+    text: "Selected text",
+    context: "Sentence context",
+    meaning: "Translation",
+    pinyin: "Pinyin",
+    title: "Title",
+    name: "Name",
+    bankName: "Word bank name",
+    situation: "Lesson instructions",
+  };
+  if (issue.code === "too_big" && issue.origin === "string")
+    return `${names[field] || "Text"} must be ${issue.maximum} characters or fewer.`;
+  if (
+    (issue.code === "too_big" || issue.code === "too_small") &&
+    ["wordIds", "guestWords"].includes(field)
+  )
+    return "Choose 5–10 saved words for a lesson.";
+  // Preserve deliberately written validation messages; hide schema terminology.
+  if (
+    /^(Invalid |Too (big|small):|Unrecognized |Invalid input)/.test(
+      issue.message,
+    )
+  )
+    return "Check the selected words and required fields, then try again.";
+  return issue.message;
 }

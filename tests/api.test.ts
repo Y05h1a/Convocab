@@ -17,7 +17,8 @@ vi.mock("@/lib/providers", () => ({
 vi.mock("@/lib/youtube-lessons", () => ({
   importYouTubeLesson: mocks.importYoutube,
 }));
-vi.mock("@vercel/blob", () => ({
+vi.mock("@vercel/blob", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vercel/blob")>()),
   del: mocks.deleteBlob,
   head: vi.fn(),
   get: vi.fn(),

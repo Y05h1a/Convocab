@@ -38,6 +38,14 @@ export async function AccountPage({ signUp = false }: { signUp?: boolean }) {
           <a href="/sign-up">Check availability again</a>
         )}
       </div>
+      <details>
+        <summary>Trouble signing in?</summary>
+        <p>
+          If sign-in or verification messages are temporarily limited, try again
+          later or continue as a guest. If the sign-in page cannot connect, try
+          another network.
+        </p>
+      </details>
     </main>
   );
 }

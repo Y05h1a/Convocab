@@ -1,5 +1,6 @@
 /** Browser requests to Convocab; never expose an HTML error page as a JSON error. */
 import { trackAnalytics } from "./analytics-client";
+import { responseMessage, serviceMessages } from "./service-messages";
 class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -13,23 +14,27 @@ export async function api<T>(
   method?: string,
 ): Promise<T> {
   const response = await fetch(`/api/${path}`, {
+    signal: AbortSignal.timeout(65000),
     method: method || (body ? "POST" : "GET"),
     headers: {
       accept: "application/json",
       ...(body ? { "content-type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
+  }).catch((error: unknown) => {
+    const timeout =
+      error instanceof Error &&
+      ["TimeoutError", "AbortError"].includes(error.name);
+    throw new ApiError(
+      timeout ? serviceMessages.timeout : serviceMessages.network,
+      timeout ? 504 : 0,
+    );
   });
   const unexpectedResponse = () => {
     if (response.redirected || response.status === 401)
       return new ApiError("Session expired. Refresh and sign in again.", 401);
-    if (response.status >= 500)
-      return new ApiError(
-        "Convocab is temporarily unavailable. Try again later.",
-        response.status,
-      );
     return new ApiError(
-      "Unexpected response. Refresh and try again.",
+      responseMessage(response.status, path),
       response.status,
     );
   };
@@ -70,7 +75,7 @@ export async function api<T>(
     throw new ApiError(
       typeof data?.error === "string"
         ? data.error
-        : `Request failed (HTTP ${response.status}). Please try again.`,
+        : responseMessage(response.status, path),
       response.status,
     );
   }

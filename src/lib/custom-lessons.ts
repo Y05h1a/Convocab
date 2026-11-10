@@ -158,7 +158,7 @@ export async function createCustomLesson(userId: string, input: unknown) {
   if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL)
     throw new HttpError(
       503,
-      "Lesson generation is not configured. Saved lessons are still available.",
+      "Lesson creation is temporarily unavailable. Try opening a saved lesson.",
     );
   const startedAt = new Date();
   const attempt = randomUUID();
@@ -228,7 +228,7 @@ export async function createCustomLesson(userId: string, input: unknown) {
           error:
             error instanceof HttpError
               ? error.message
-              : "The lesson could not be saved. Refresh the list before retrying; another attempt may use additional Gemini quota.",
+              : "The lesson could not be saved. Refresh your lessons before trying again.",
         },
       },
     );

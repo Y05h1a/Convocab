@@ -1,6 +1,7 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { features } from "./config";
+import { allowanceMessage } from "./usage-policy";
 import { HttpError, limited } from "./http";
 import { guestFromRequest } from "./guest-token";
 import { isGuest } from "./guest-limits";
@@ -10,7 +11,7 @@ export async function learningOwner(request: Request) {
   if (!features().cloud)
     throw new HttpError(
       503,
-      "Online imports are not configured on this installation. You can still explore the sample transcript.",
+      "Online learning is temporarily unavailable. Please try again later.",
     );
   const { userId } = await auth();
   if (userId) return userId;
@@ -28,15 +29,16 @@ export async function guestLimited(
 ) {
   if (!isGuest(userId)) return;
   const limits = { uploads: [1, 10], youtube: [3, 30], lookups: [20, 200] };
-  try {
-    await limited(userId, `guest-${action}`, limits[action][0]);
-    await limited("guest-shared-budget", `guest-${action}`, limits[action][1]);
-  } catch (error) {
-    if (error instanceof HttpError && error.status === 429)
-      throw new HttpError(
-        429,
-        `${action === "uploads" ? "AssemblyAI audio" : action === "lookups" ? "Gemini translation" : "YouTube caption"} guest allowance used. Try tomorrow (Pacific time) or study saved material.`,
-      );
-    throw error;
+  for (const [subject, cap, scope] of [
+    [userId, limits[action][0], "personal"],
+    ["guest-shared-budget", limits[action][1], "shared"],
+  ] as const) {
+    try {
+      await limited(subject, "guest-" + action, cap);
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 429)
+        throw new HttpError(429, allowanceMessage("guest-" + action, scope));
+      throw error;
+    }
   }
 }

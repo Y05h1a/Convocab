@@ -16,7 +16,7 @@ export function AccountControl({
     <Button
       className="topbar-sign-in"
       disabled
-      title="Sign-in is not configured on this installation"
+      title="Sign-in is temporarily unavailable"
     >
       {label}
     </Button>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { ClerkProvider } from "@clerk/nextjs";
+import { accountLocalization } from "@/lib/account-messages";
 import { features } from "@/lib/config";
 import "./globals.css";
 import "./themes.css";
@@ -37,7 +38,11 @@ export default async function RootLayout({
     </html>
   );
   return features().auth ? (
-    <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
+    <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      localization={accountLocalization}
+    >
       {content}
     </ClerkProvider>
   ) : (

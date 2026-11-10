@@ -50,7 +50,7 @@ it("allows only 50 translations even with parallel attempts", async () => {
 it("blocks another user at the shared monthly cap and keeps other services available", async () => {
   state.counts.set("shared:lookups:2026-11", 12000);
   await expect(limited("other", "lookups", 150)).rejects.toThrow(
-    "Gemini: monthly",
+    "monthly translation",
   );
   await expect(limited("other", "uploads", 10)).resolves.toBeUndefined();
 });
@@ -108,13 +108,13 @@ it("distinguishes Gemini daily quotas from short rate limits and prepaid credits
   ).rejects.toThrow("midnight Pacific");
   await expect(
     providerError(Response.json({}, { status: 429 }), "Gemini"),
-  ).rejects.toThrow("Try later");
+  ).rejects.toThrow("try again later");
   await expect(
     providerError(Response.json({}, { status: 402 }), "AssemblyAI"),
-  ).rejects.toThrow("credits are exhausted");
+  ).rejects.toThrow("credits are used up");
   await expect(
     providerError(Response.json({}, { status: 402 }), "Supadata"),
-  ).rejects.toThrow("Supadata credits");
+  ).rejects.toThrow("Video import is paused");
 });
 
 it("fails closed when the database cannot reserve usage", async () => {
@@ -136,5 +136,5 @@ it("recognizes AssemblyAI documented HTTP 400 negative balance without exposing 
       ),
       "AssemblyAI",
     ),
-  ).rejects.toThrow("AssemblyAI credits are exhausted");
+  ).rejects.toThrow("Audio transcription is paused");
 });

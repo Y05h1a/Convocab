@@ -58,3 +58,40 @@ export function usageDay(now = new Date()) {
     day: "2-digit",
   }).format(now);
 }
+
+export function allowanceMessage(
+  action: string,
+  scope: "personal" | "shared" | "monthly",
+) {
+  const names: Record<string, string> = {
+    lookups: "translation",
+    uploads: "audio upload",
+    "youtube-imports": "video import",
+    "custom-lessons": "lesson creation",
+    "usage-label batches": "vocabulary suggestion",
+    saves: "word saving",
+    banks: "word bank creation",
+    backdrops: "background upload",
+    "guest-uploads": "guest audio upload",
+    "guest-youtube": "guest video import",
+    "guest-lookups": "guest translation",
+  };
+  if (action === "guest-sessions")
+    return "Today's guest places are full. Try after midnight Pacific, or sign in to an existing account.";
+  const name = names[action] || "activity";
+  if (scope === "monthly")
+    return (
+      "This demo's monthly " +
+      name +
+      " allowance is used up. Resets on the 1st (Pacific time)."
+    );
+  if (scope === "shared")
+    return (
+      "This demo's daily " +
+      name +
+      " allowance is used up. Resets at midnight Pacific."
+    );
+  return (
+    "Your daily " + name + " allowance is used up. Resets at midnight Pacific."
+  );
+}

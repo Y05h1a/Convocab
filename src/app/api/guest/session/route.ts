@@ -13,7 +13,7 @@ export const POST = (request: Request) =>
     if (!features().guest)
       throw new HttpError(
         503,
-        "Guest imports are not enabled on this installation yet. Sign in to import, or explore the sample transcript.",
+        "Guest imports are temporarily unavailable. Please try again later or sign in.",
       );
     const existing = guestFromRequest(request);
     if (existing)

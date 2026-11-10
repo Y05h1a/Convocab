@@ -36,7 +36,7 @@ export async function generateWordUsage(userId: string, input: unknown) {
   if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL)
     throw new HttpError(
       503,
-      "Usage suggestions are not configured. You can still edit labels yourself.",
+      "Vocabulary suggestions are unavailable. You can edit labels yourself.",
     );
   await limited(userId, "usage-label batches", 2);
   let output: z.infer<typeof resultSchema>;
@@ -110,7 +110,7 @@ export async function generateWordUsage(userId: string, input: unknown) {
         }),
       },
     );
-    await providerError(response, "Gemini");
+    await providerError(response, "Gemini", "Vocabulary suggestions");
     const data = await response.json();
     const candidate = data.candidates?.[0];
     if (candidate?.finishReason && candidate.finishReason !== "STOP")
@@ -133,7 +133,7 @@ export async function generateWordUsage(userId: string, input: unknown) {
     if (error instanceof HttpError) throw error;
     throw new HttpError(
       502,
-      "Usage suggestions could not be completed. No labels were changed. Retrying uses another Gemini request.",
+      "Vocabulary suggestions are unavailable. Your saved words are unchanged.",
     );
   }
   const updated = [];

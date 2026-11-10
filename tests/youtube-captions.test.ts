@@ -76,7 +76,9 @@ describe("caption retrieval without transcription", () => {
     vi.stubEnv("SUPADATA_API_KEY", "");
     await expect(retrieveYouTubeCaptions("abcdefghijk")).rejects.toMatchObject({
       status: 503,
-      message: expect.stringContaining("SUPADATA_API_KEY is missing"),
+      message: expect.stringContaining(
+        "Video imports are temporarily unavailable",
+      ),
     });
     expect(fetchMock).not.toHaveBeenCalled();
   });

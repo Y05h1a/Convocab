@@ -16,6 +16,9 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { AccountControl } from "./account-control";
+import { GuestWordImport } from "./guest-word-import";
+import { blobErrorMessage } from "@/lib/blob-errors";
+import { serviceMessages } from "@/lib/service-messages";
 import { ChineseScriptProvider } from "./chinese-script";
 import { chineseText, type ChineseScript } from "@/lib/chinese-script";
 import { GUEST_BYTES, GUEST_SECONDS } from "@/lib/guest-limits";
@@ -541,7 +544,7 @@ export function Studio({
       });
       setLookupError(
         allowance.reason("lookups") ||
-          "Gemini allowance used. Enter your own meaning.",
+          "Translation allowance used. Enter your own meaning.",
       );
       return;
     }
@@ -875,6 +878,10 @@ export function Studio({
         contentType: mime,
         multipart: true,
         onUploadProgress: ({ percentage }) => setUploadProgress(percentage),
+      }).catch((error: unknown) => {
+        throw new Error(
+          blobErrorMessage(error, !cloud) || serviceMessages.uploadUnavailable,
+        );
       });
       const started = await api<Lesson>(`lessons/${created.id}/start`, {});
       trackAnalytics("audio_submitted");
@@ -1108,11 +1115,27 @@ export function Studio({
                 <option value="simplified">简体 · Simplified</option>
               </select>
             </label>
-            {features.auth && (
-              <AccountControl enabled label="Sign in to sync" />
-            )}
+            {features.auth && <AccountControl enabled label="Sign in" />}
           </div>
         </header>
+        {cloud && loaded && (
+          <GuestWordImport
+            identity={identity}
+            onImported={({ bank, word }) => {
+              setLibrary((current) => ({
+                ...current,
+                banks: [
+                  ...current.banks.filter((item) => item.id !== bank.id),
+                  bank,
+                ],
+                words: [
+                  word,
+                  ...current.words.filter((item) => item.id !== word.id),
+                ],
+              }));
+            }}
+          />
+        )}
         <DemoUsage
           signedIn={cloud}
           rows={allowance.rows}
@@ -1233,7 +1256,7 @@ export function Studio({
                             setUploadError(
                               online && features.upload
                                 ? ""
-                                : "Audio imports are not configured for this workspace yet. Sign in to use account uploads.",
+                                : "Audio uploads are unavailable here. Sign in or try again later.",
                             );
                             setUploadOpen(true);
                           }}
@@ -1254,10 +1277,11 @@ export function Studio({
                     </div>
                     {!cloud && (
                       <p className="guest-notice">
-                        Local demo · Words stay in this browser, without account
-                        sync. Imported recordings and transcripts use temporary
-                        server storage and expire with your 24-hour demo
-                        session. Sign in to keep a cloud library.
+                        Local demo · Words stay in this browser. After signing
+                        in, choose Import guest words to copy them to your
+                        account. Imported recordings and transcripts use
+                        temporary server storage and expire with your 24-hour
+                        demo session. Sign in to keep a cloud library.
                       </p>
                     )}
                   </>

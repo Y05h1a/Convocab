@@ -14,7 +14,8 @@ vi.mock("@/lib/db", () => ({
   publicLesson: (doc: unknown) => doc,
 }));
 vi.mock("music-metadata", () => ({ parseWebStream: mocks.metadata }));
-vi.mock("@vercel/blob", () => ({
+vi.mock("@vercel/blob", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vercel/blob")>()),
   head: mocks.head,
   get: async () => ({ statusCode: 200, stream: new ReadableStream() }),
 }));

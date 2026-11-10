@@ -1,4 +1,5 @@
 "use client";
+import { responseMessage } from "@/lib/service-messages";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import {
@@ -144,7 +145,15 @@ export function usePreferences(
     setSaving(true);
     try {
       const next = await action();
-      if (!cloud) localStorage.setItem(key, JSON.stringify(next));
+      if (!cloud) {
+        try {
+          localStorage.setItem(key, JSON.stringify(next));
+        } catch {
+          throw new Error(
+            "Browser storage is full or blocked. Export your guest word bank before clearing site data.",
+          );
+        }
+      }
       setPreferences(next);
       return next;
     } finally {
@@ -172,9 +181,7 @@ export function usePreferences(
       headers: file ? { "content-type": file.type } : undefined,
     });
     if (!response.headers.get("content-type")?.includes("application/json"))
-      throw new Error(
-        `Backdrop request failed (HTTP ${response.status}). Check your connection and try again.`,
-      );
+      throw new Error(responseMessage(response.status, "backdrop"));
     const data = await response.json();
     if (!response.ok)
       throw new Error(

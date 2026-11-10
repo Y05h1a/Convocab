@@ -225,7 +225,7 @@ async function dispatch(request: Request, ctx: Context) {
     if (!features().upload)
       throw new HttpError(
         503,
-        "Audio uploads need the storage, speech, and public URL settings.",
+        "Audio uploads are temporarily unavailable. Please try again later.",
       );
     const body = fileSchema.parse(await jsonBody(request));
     if (guest && (body.size > GUEST_BYTES || body.duration > GUEST_SECONDS))
@@ -303,7 +303,10 @@ async function dispatch(request: Request, ctx: Context) {
       if (!lesson.uploadPath)
         throw new HttpError(404, "Audio upload not found.");
       if (!features().upload)
-        throw new HttpError(503, "Transcription is not configured.");
+        throw new HttpError(
+          503,
+          "Audio transcription is temporarily unavailable. Please try again later.",
+        );
       const blob = await head(lesson.uploadPath);
       if (blob.size > (guest ? GUEST_BYTES : MAX_BYTES))
         throw new HttpError(
@@ -386,8 +389,8 @@ async function dispatch(request: Request, ctx: Context) {
                 error instanceof HttpError
                   ? error.message
                   : submitted
-                    ? "The job was accepted but could not be saved. Contact the administrator to reconcile it."
-                    : "The service did not confirm submission. Contact the administrator before trying another upload.",
+                    ? "Your audio was submitted, but its progress could not be saved. Please contact support before uploading again."
+                    : "We could not confirm your audio submission. Please contact support before uploading again.",
             },
           },
         );
@@ -408,7 +411,7 @@ async function dispatch(request: Request, ctx: Context) {
             $set: {
               status: "submission_unknown",
               error:
-                "Submission was interrupted. Contact the administrator to reconcile the provider job.",
+                "Your audio submission was interrupted. Please contact support before uploading again.",
             },
           },
         );

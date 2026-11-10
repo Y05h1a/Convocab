@@ -230,7 +230,7 @@ export function CustomLessons({
           {!canGenerate && (
             <p className="custom-notice">
               {blockedReason ||
-                "Gemini is unavailable. Your saved lessons remain available below."}
+                "Lesson creation is unavailable. You can open saved lessons below."}
             </p>
           )}
           {error && !picker && (

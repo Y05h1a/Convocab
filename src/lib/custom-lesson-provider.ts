@@ -16,7 +16,7 @@ export async function generateCustomContent(
   if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL)
     throw new HttpError(
       503,
-      "Lesson generation is not configured. Saved lessons are still available.",
+      "Lesson creation is temporarily unavailable. Try opening a saved lesson.",
     );
   try {
     const response = await fetch(
@@ -84,7 +84,7 @@ export async function generateCustomContent(
         }),
       },
     );
-    await providerError(response, "Gemini");
+    await providerError(response, "Gemini", "Lesson creation");
     const data = await response.json();
     const candidate = data.candidates?.[0];
     if (candidate?.finishReason && candidate.finishReason !== "STOP")
@@ -112,7 +112,7 @@ export async function generateCustomContent(
     if (error instanceof HttpError) throw error;
     throw new HttpError(
       502,
-      "The generated lesson was incomplete or could not be read. No automatic retry was made. You may retry; another attempt uses Gemini quota.",
+      "The lesson could not be completed. Please try again; another attempt uses your lesson allowance.",
     );
   }
 }

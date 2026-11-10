@@ -65,8 +65,8 @@ function Start({
             <RegistrationOptions />
           ) : (
             <p className="muted">
-              Account sign-in is not configured on this installation. You can
-              explore the local demo.
+              Account sign-in is temporarily unavailable. You can explore the
+              local demo.
             </p>
           )}
           <div className="auth-privacy">

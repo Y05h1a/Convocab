@@ -25,7 +25,8 @@ vi.mock("@/lib/providers", () => ({
   speech: vi.fn(),
   transcriptResult: vi.fn(),
 }));
-vi.mock("@vercel/blob", () => ({
+vi.mock("@vercel/blob", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@vercel/blob")>()),
   del: mocks.deleteBlob,
   head: vi.fn(),
   get: vi.fn(),

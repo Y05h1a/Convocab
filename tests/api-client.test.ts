@@ -42,7 +42,9 @@ it.each([502, 504, 530])(
     const error = await api("youtube", {}).catch((error: Error) => error);
     if (!(error instanceof Error))
       throw new Error("Expected the import to fail");
-    expect(error.message).toContain("temporarily unavailable");
+    expect(error.message).toContain(
+      status === 504 ? "taking too long" : "temporarily unavailable",
+    );
     expect(error.message).not.toContain("private error details");
     expect(error.message).not.toContain("Unexpected token");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -74,7 +76,7 @@ it("handles malformed JSON even when the response claims to be JSON", async () =
       headers: { "content-type": "application/json" },
     }),
   );
-  await expect(api("youtube", {})).rejects.toThrow("Unexpected response");
+  await expect(api("youtube", {})).rejects.toThrow("Refresh and try again");
 });
 
 it("preserves actionable JSON errors from the app", async () => {
@@ -91,5 +93,5 @@ it("preserves actionable JSON errors from the app", async () => {
 
 it("does not display object error payloads", async () => {
   respond(Response.json({ error: { internal: "details" } }, { status: 500 }));
-  await expect(api("youtube", {})).rejects.toThrow("Request failed (HTTP 500)");
+  await expect(api("youtube", {})).rejects.toThrow("temporarily unavailable");
 });

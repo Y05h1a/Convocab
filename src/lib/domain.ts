@@ -20,7 +20,10 @@ export const fileSchema = z.object({
     .int()
     .positive()
     .max(MAX_BYTES, "File too large. Choose audio up to 50 MB."),
-  duration: z.number().positive().max(MAX_SECONDS),
+  duration: z
+    .number()
+    .positive("Choose playable audio.")
+    .max(MAX_SECONDS, "Choose audio no longer than 15 minutes."),
   consent: z.literal(true),
 });
 export const lookupSchema = z.object({

@@ -3,6 +3,11 @@ import { HttpError } from "./http";
 export async function providerError(
   response: Response,
   provider: "Gemini" | "AssemblyAI" | "Supadata",
+  feature = provider === "Gemini"
+    ? "Translation"
+    : provider === "AssemblyAI"
+      ? "Audio transcription"
+      : "Video import",
 ) {
   if (response.ok) return;
   const payload = await response.json().catch(() => null);
@@ -17,7 +22,7 @@ export async function providerError(
   if (response.status === 402 || speechBalance)
     throw new HttpError(
       503,
-      `${provider} credits are exhausted. Use saved material while the demo budget is renewed.`,
+      `${feature} is paused: this demo’s credits are used up. Please try again later.`,
     );
   if (response.status === 429) {
     // Only a named daily quota warrants a tomorrow promise. Do not surface raw payloads.
@@ -29,12 +34,12 @@ export async function providerError(
     throw new HttpError(
       429,
       daily
-        ? "Gemini daily quota reached. Try after midnight Pacific; saved material still works."
-        : `${provider} is rate-limited. Try later; saved material still works.`,
+        ? `${feature} has reached its daily service allowance. Try after midnight Pacific.`
+        : `${feature} is busy or has reached its service allowance. Please try again later.`,
     );
   }
   throw new HttpError(
     502,
-    `${provider} is unavailable. Try later or use saved material.`,
+    `${feature} is temporarily unavailable. Please try again later.`,
   );
 }
