@@ -22,7 +22,7 @@ export async function providerError(
   if (response.status === 402 || speechBalance)
     throw new HttpError(
       503,
-      `${feature} is paused: this demo’s credits are used up. Please try again later.`,
+      `${feature} is paused for everyone: this demo’s credits are used up. Please try again later.`,
     );
   if (response.status === 429) {
     // Only a named daily quota warrants a tomorrow promise. Do not surface raw payloads.
@@ -34,8 +34,8 @@ export async function providerError(
     throw new HttpError(
       429,
       daily
-        ? `${feature} has reached its daily service allowance. Try after midnight Pacific.`
-        : `${feature} is busy or has reached its service allowance. Please try again later.`,
+        ? `${feature} is paused for everyone: the demo’s daily service limit is reached. Try after midnight Pacific.`
+        : `${feature} is temporarily limited for the whole demo. Please try again later.`,
     );
   }
   throw new HttpError(

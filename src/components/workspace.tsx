@@ -544,7 +544,7 @@ export function Studio({
       });
       setLookupError(
         allowance.reason("lookups") ||
-          "Translation allowance used. Enter your own meaning.",
+          "Translation is currently limited. Enter your own meaning.",
       );
       return;
     }

@@ -1,7 +1,7 @@
 /** Public messages describe the user's action, never provider internals. */
 export const serviceMessages = {
   storageFull:
-    "Sorry, this demo has reached its storage capacity. New saves and uploads are paused.",
+    "Sorry, this demo has reached its shared storage capacity. New saves and uploads are paused for everyone.",
   storageBusy: "Your library is temporarily busy. Please try again shortly.",
   storageUnavailable:
     "Your library is temporarily unavailable. Please try again later.",
@@ -9,7 +9,7 @@ export const serviceMessages = {
     "Audio uploads are temporarily unavailable. Please try again later.",
   uploadBusy: "Audio uploads are busy. Please wait a moment and try again.",
   hostingLimit:
-    "Sorry, this demo has reached its hosting allowance. Please try again later.",
+    "Sorry, this demo has reached its shared hosting allowance. Access is limited for everyone. Please try again later.",
   busy: "The demo is busy. Please wait a moment and try again.",
   unavailable: "Convocab is temporarily unavailable. Please try again later.",
   network: "Couldn't connect. Check your connection and try again.",

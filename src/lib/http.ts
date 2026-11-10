@@ -140,30 +140,33 @@ export async function usageStatus(userId: string) {
     const monthBlocked =
       count("shared:" + action + ":" + day.slice(0, 7)) >= policy.monthly;
     const dayBlocked =
-      count("shared:" + action + ":" + day) >= policy.sharedDaily ||
-      (guest &&
-        !!guestActions[action] &&
-        count(
-          "guest-shared-budget:guest-" +
-            guestActions[action].action +
-            ":" +
-            day,
-        ) >= guestActions[action].cap);
+      count("shared:" + action + ":" + day) >= policy.sharedDaily;
+    const guestPoolBlocked =
+      guest &&
+      !!guestActions[action] &&
+      count(
+        "guest-shared-budget:guest-" + guestActions[action].action + ":" + day,
+      ) >= guestActions[action].cap;
     return {
       action,
       label: policy.label,
       limit,
       remaining,
-      blocked: !remaining || monthBlocked || dayBlocked,
+      blocked: !remaining || monthBlocked || dayBlocked || guestPoolBlocked,
       message: !limit
         ? "Sign in to use this feature."
         : monthBlocked
           ? allowanceMessage(action, "monthly")
           : dayBlocked
             ? allowanceMessage(action, "shared")
-            : !remaining
-              ? allowanceMessage(action, "personal")
-              : undefined,
+            : guestPoolBlocked
+              ? allowanceMessage(
+                  "guest-" + guestActions[action].action,
+                  "shared",
+                )
+              : !remaining
+                ? allowanceMessage(action, "personal")
+                : undefined,
     };
   });
 }

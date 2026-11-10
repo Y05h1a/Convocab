@@ -13,14 +13,14 @@ export const accountLocalization = {
     verification_code_too_many_requests:
       "Please wait at least 30 seconds before requesting another code.",
     dev_monthly_sms_limit_exceeded:
-      "This demo's monthly text-message allowance is used up. Use another sign-in method or continue as a guest.",
+      "The demo's shared monthly text-message allowance is used up. Use another sign-in method or continue as a guest.",
     user_quota_exceeded: registrationMessage.full,
     signup_rate_limit_exceeded:
       "Account creation is temporarily busy. Try again later or continue as a guest.",
     dev_daily_email_recipient_limit_exceeded:
-      "Today's verification email allowance is used up. Try after midnight UTC or continue as a guest.",
+      "The demo's shared daily verification email limit is reached. Try after midnight UTC or continue as a guest.",
     dev_monthly_email_limit_exceeded:
-      "This demo's monthly verification email allowance is used up. Please continue as a guest.",
+      "The demo's shared monthly verification email allowance is used up. Please continue as a guest.",
     dev_email_provider_blocked:
       "Verification emails cannot reach this email provider. Try another email address or continue as a guest.",
     action_blocked:

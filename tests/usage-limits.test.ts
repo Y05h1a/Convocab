@@ -124,6 +124,54 @@ it("fails closed when the database cannot reserve usage", async () => {
   );
 });
 
+it("reports a shared cap while preserving the user's remaining allowance", async () => {
+  state.counts.set("shared:lookups:2026-11-06", 600);
+  const row = (await usageStatus("user-new")).find(
+    (row) => row.action === "lookups",
+  );
+  expect(row).toMatchObject({ remaining: 50, blocked: true });
+  expect(row?.message).toContain("shared by all users");
+  expect(row?.message).not.toContain("Your daily");
+  await expect(limited("user-new", "lookups", 50)).rejects.toThrow(
+    "shared by all users",
+  );
+});
+
+it("distinguishes the guest pool from the demo-wide and personal caps", async () => {
+  state.counts.set("guest-shared-budget:guest-lookups:2026-11-06", 200);
+  const row = (await usageStatus("guest-new")).find(
+    (row) => row.action === "lookups",
+  );
+  expect(row).toMatchObject({ remaining: 20, blocked: true });
+  expect(row?.message).toContain("all guests");
+  expect(
+    (await usageStatus("user-new")).find((row) => row.action === "lookups")
+      ?.blocked,
+  ).toBe(false);
+  state.counts.clear();
+  state.counts.set("user-new:lookups:2026-11-06", 50);
+  const personal = (await usageStatus("user-new")).find(
+    (row) => row.action === "lookups",
+  );
+  expect(personal?.message).toContain("Your daily translation allowance");
+  expect(personal?.message).not.toContain("all users");
+});
+
+it("identifies provider daily limits as shared without claiming the user's allowance is exhausted", async () => {
+  await expect(
+    providerError(
+      Response.json(
+        { error: { details: [{ quotaId: "GenerateRequestsPerDay" }] } },
+        { status: 429 },
+      ),
+      "Gemini",
+    ),
+  ).rejects.toThrow("paused for everyone");
+  await expect(
+    providerError(Response.json({}, { status: 429 }), "Gemini"),
+  ).rejects.toThrow("whole demo");
+});
+
 it("recognizes AssemblyAI documented HTTP 400 negative balance without exposing its payload", async () => {
   await expect(
     providerError(

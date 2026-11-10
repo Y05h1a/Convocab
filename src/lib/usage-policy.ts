@@ -81,15 +81,18 @@ export function allowanceMessage(
   const name = names[action] || "activity";
   if (scope === "monthly")
     return (
-      "This demo's monthly " +
+      "Demo-wide monthly " +
       name +
-      " allowance is used up. Resets on the 1st (Pacific time)."
+      " limit reached (shared by all users). Resets on the 1st (Pacific time)."
     );
   if (scope === "shared")
     return (
-      "This demo's daily " +
+      (action.startsWith("guest-") ? "Shared daily " : "Demo-wide daily ") +
       name +
-      " allowance is used up. Resets at midnight Pacific."
+      (action.startsWith("guest-")
+        ? " limit reached (all guests)."
+        : " limit reached (shared by all users).") +
+      " Resets at midnight Pacific."
     );
   return (
     "Your daily " + name + " allowance is used up. Resets at midnight Pacific."

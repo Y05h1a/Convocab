@@ -205,7 +205,7 @@ async function supadata(videoId: string) {
     await usageCount(
       "shared:supadata:" + usageDay().slice(0, 7),
       cap,
-      "This demo’s monthly caption retrieval allowance is used up. Try an existing lesson or audio upload.",
+      "Caption retrieval is paused for everyone: the demo’s monthly limit is reached. Try an existing lesson or audio upload.",
       35,
     );
     let { status, data } = await get(endpoint);

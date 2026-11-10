@@ -209,8 +209,8 @@ The messages below are the application-controlled messages. Provider names belon
 Daily application quotas reset at midnight Pacific; monthly application counters reset on the 1st, Pacific time. Failed attempts can consume allowances. The exact message templates are:
 
 - Personal: **Your daily {activity} allowance is used up. Resets at midnight Pacific.**
-- Shared: **This demo's daily {activity} allowance is used up. Resets at midnight Pacific.**
-- Monthly: **This demo's monthly {activity} allowance is used up. Resets on the 1st (Pacific time).**
+- Shared: **Demo-wide daily {activity} limit reached (shared by all users). Resets at midnight Pacific.**
+- Monthly: **Demo-wide monthly {activity} limit reached (shared by all users). Resets on the 1st (Pacific time).**
 - New guest sessions: **Today's guest places are full. Try after midnight Pacific, or sign in to an existing account.**
 
 Activity names are translation, audio upload, video import, lesson creation, vocabulary suggestion, word saving, word bank creation, and background upload. Guest-pool restrictions identify guest translation, guest audio upload, or guest video import.
@@ -219,18 +219,18 @@ Activity names are translation, audio upload, video import, lesson creation, voc
 
 | Condition | Message |
 | --- | --- |
-| Gemini explicitly reports a daily quota | **Translation has reached its daily service allowance. Try after midnight Pacific.** Lesson creation and Vocabulary suggestions use their own feature names. |
-| Gemini, AssemblyAI or Supadata credits exhausted | **{Feature} is paused: this demo’s credits are used up. Please try again later.** Features: Translation, Lesson creation, Vocabulary suggestions, Audio transcription, Video import. |
-| Provider 429 without a reliable reset classification | **{Feature} is busy or has reached its service allowance. Please try again later.** |
+| Gemini explicitly reports a daily quota | **Translation is paused for everyone: the demo’s daily service limit is reached. Try after midnight Pacific.** Lesson creation and Vocabulary suggestions use their own feature names. |
+| Gemini, AssemblyAI or Supadata credits exhausted | **{Feature} is paused for everyone: this demo’s credits are used up. Please try again later.** Features: Translation, Lesson creation, Vocabulary suggestions, Audio transcription, Video import. |
+| Provider 429 without a reliable reset classification | **{Feature} is temporarily limited for the whole demo. Please try again later.** |
 | Provider unavailable/authentication failure | **{Feature} is temporarily unavailable. Please try again later.** |
-| Supadata application monthly ceiling (`SUPADATA_MONTHLY_CAP`, default 100) | **This demo’s monthly caption retrieval allowance is used up. Try an existing lesson or audio upload.** Direct extraction/cached captions can still succeed without this fallback. |
-| MongoDB explicit storage exhaustion | **Sorry, this demo has reached its storage capacity. New saves and uploads are paused.** |
+| Supadata application monthly ceiling (`SUPADATA_MONTHLY_CAP`, default 100) | **Caption retrieval is paused for everyone: the demo’s monthly limit is reached. Try an existing lesson or audio upload.** Direct extraction/cached captions can still succeed without this fallback. |
+| MongoDB explicit storage exhaustion | **Sorry, this demo has reached its shared storage capacity. New saves and uploads are paused for everyone.** |
 | Database connection pressure | **Your library is temporarily busy. Please try again shortly.** |
 | Database unavailable, including unclassified transfer throttling | **Your library is temporarily unavailable. Please try again later.** |
 | Blob upload rate limit | **Audio uploads are busy. Please wait a moment and try again.** |
 | Blob store suspended/unavailable | **Audio uploads are temporarily unavailable. Please try again later.** Suspension alone does not prove a storage quota. |
 | Expired upload authorization | **Your upload session expired. Please select the file again.** |
-| Hosting/payment allowance response (402) to an already loaded app | **Sorry, this demo has reached its hosting allowance. Please try again later.** |
+| Hosting/payment allowance response (402) to an already loaded app | **Sorry, this demo has reached its shared hosting allowance. Access is limited for everyone. Please try again later.** |
 | Platform throttling (429) | **The demo is busy. Please wait a moment and try again.** |
 | Function/request timeout (504/408) | **This is taking too long. Check whether it completed before trying again.** No automatic retry of mutations. |
 | Other hosting/server failure | **Convocab is temporarily unavailable. Please try again later.** |
@@ -253,9 +253,9 @@ Other account messages:
 | Signup throttled | **Account creation is temporarily busy. Try again later or continue as a guest.** |
 | Sign-in API throttled | **Sign-in is busy. Please wait a moment and try again.** |
 | Account locked after attempts | **Too many sign-in attempts. Please try again later or continue as a guest.** |
-| Daily verification-email recipients exhausted | **Today's verification email allowance is used up. Try after midnight UTC or continue as a guest.** |
-| Monthly verification-email allowance | **This demo's monthly verification email allowance is used up. Please continue as a guest.** |
-| Monthly SMS allowance, if enabled | **This demo's monthly text-message allowance is used up. Use another sign-in method or continue as a guest.** |
+| Daily verification-email recipients exhausted | **The demo's shared daily verification email limit is reached. Try after midnight UTC or continue as a guest.** |
+| Monthly verification-email allowance | **The demo's shared monthly verification email allowance is used up. Please continue as a guest.** |
+| Monthly SMS allowance, if enabled | **The demo's shared monthly text-message allowance is used up. Use another sign-in method or continue as a guest.** |
 | Verification code rate limit | **Too many verification code requests. Please wait before trying again.** |
 | Too many code checks | **Too many verification attempts. Please wait before trying again.** |
 | Code resend cooldown | **Please wait at least 30 seconds before requesting another code.** |
