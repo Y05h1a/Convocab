@@ -31,7 +31,7 @@ function updateCard() {
 }
 
 document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => showView(button.dataset.view)));
-$('#youtube-button').addEventListener('click', () => { const input = $('#youtube-input'); if (!input.value) { input.focus(); $('#youtube-status').textContent = 'Paste a YouTube URL to continue.'; return; } $('#youtube-status').textContent = 'Ready to build your lesson — transcript import is next.'; toast('Lesson setup started'); });
+$('#youtube-button').addEventListener('click', () => { const input = $('#youtube-input'); if (!input.value) { input.focus(); $('#youtube-status').textContent = 'Paste a YouTube URL to continue.'; return; } $('#youtube-status').textContent = 'Ready to build your lesson - transcript import is next.'; toast('Lesson setup started'); });
 $('#audio-input').addEventListener('change', (event) => { const file = event.target.files[0]; if (file) $('#audio-status').textContent = `${file.name} selected · ready to transcribe`; });
 $('#flashcard').addEventListener('click', () => $('#flashcard').classList.toggle('flipped'));
 $('#right-button').addEventListener('click', () => { currentCard = (currentCard + 1) % Math.max(phrases.length, 1); updateCard(); });

@@ -15,7 +15,7 @@ import "./analytics.css";
 import { Analytics } from "@/components/analytics";
 import { analyticsEnabled } from "@/lib/analytics-store";
 export const metadata: Metadata = {
-  title: "Convocab — Mandarin in context",
+  title: "Convocab - Mandarin in context",
   description: "Turn real Mandarin conversations into vocabulary you remember.",
 };
 export default async function RootLayout({

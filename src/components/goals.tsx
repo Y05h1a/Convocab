@@ -88,7 +88,7 @@ export function GoalCard({
               goal
             </span>
             <strong>
-              {count ?? "—"} / {goal.target}
+              {count ?? "-"} / {goal.target}
             </strong>
           </div>
           <progress
@@ -258,7 +258,7 @@ export function GoalsView({
                       ? "This week"
                       : "This month"}
                 </span>
-                <strong>{stats.progress?.[period] ?? "—"}</strong>
+                <strong>{stats.progress?.[period] ?? "-"}</strong>
               </div>
             ))}
           </div>
@@ -267,7 +267,7 @@ export function GoalsView({
               <div className="goal-meter-label">
                 <span>Your {settings.preferences.goal.period} goal</span>
                 <strong>
-                  {stats.progress?.[settings.preferences.goal.period] ?? "—"} /{" "}
+                  {stats.progress?.[settings.preferences.goal.period] ?? "-"} /{" "}
                   {settings.preferences.goal.target}
                 </strong>
               </div>
