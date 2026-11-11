@@ -42,6 +42,16 @@ export const usagePolicy = {
   },
 } as const;
 export type UsageAction = keyof typeof usagePolicy;
+export const guestSharedLimits = {
+  uploads: 10,
+  youtube: 30,
+  lookups: 200,
+  sessions: 100,
+} as const;
+export function supadataMonthlyCap() {
+  const value = Number(process.env.SUPADATA_MONTHLY_CAP ?? "100");
+  return Number.isSafeInteger(value) && value >= 0 ? value : 100;
+}
 export type UsageStatus = {
   action: UsageAction;
   label: string;

@@ -7,7 +7,7 @@ import { usagePolicy, usageDay, type UsageAction } from "./usage-policy";
 import { isGuest } from "./guest-limits";
 import { infrastructureError } from "./service-messages";
 import { blobErrorMessage } from "./blob-errors";
-import { allowanceMessage } from "./usage-policy";
+import { allowanceMessage, guestSharedLimits } from "./usage-policy";
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -109,9 +109,9 @@ export async function usageStatus(userId: string) {
   const day = usageDay();
   const guest = isGuest(userId);
   const guestActions: Record<string, { action: string; cap: number }> = {
-    lookups: { action: "lookups", cap: 200 },
-    uploads: { action: "uploads", cap: 10 },
-    "youtube-imports": { action: "youtube", cap: 30 },
+    lookups: { action: "lookups", cap: guestSharedLimits.lookups },
+    uploads: { action: "uploads", cap: guestSharedLimits.uploads },
+    "youtube-imports": { action: "youtube", cap: guestSharedLimits.youtube },
   };
   const entries = Object.entries(usagePolicy);
   const keys = entries.flatMap(([action]) => [

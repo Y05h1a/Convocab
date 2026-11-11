@@ -1,7 +1,7 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { features } from "./config";
-import { allowanceMessage } from "./usage-policy";
+import { allowanceMessage, guestSharedLimits } from "./usage-policy";
 import { HttpError, limited } from "./http";
 import { guestFromRequest } from "./guest-token";
 import { isGuest } from "./guest-limits";
@@ -28,7 +28,11 @@ export async function guestLimited(
   action: "uploads" | "youtube" | "lookups",
 ) {
   if (!isGuest(userId)) return;
-  const limits = { uploads: [1, 10], youtube: [3, 30], lookups: [20, 200] };
+  const limits = {
+    uploads: [1, guestSharedLimits.uploads],
+    youtube: [3, guestSharedLimits.youtube],
+    lookups: [20, guestSharedLimits.lookups],
+  };
   for (const [subject, cap, scope] of [
     [userId, limits[action][0], "personal"],
     ["guest-shared-budget", limits[action][1], "shared"],

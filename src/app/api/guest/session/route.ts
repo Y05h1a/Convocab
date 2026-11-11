@@ -7,6 +7,7 @@ import {
   readGuestToken,
 } from "@/lib/guest-token";
 import { guestExpiry } from "@/lib/guest-limits";
+import { guestSharedLimits } from "@/lib/usage-policy";
 export const POST = (request: Request) =>
   handle(async () => {
     sameOrigin(request);
@@ -21,7 +22,11 @@ export const POST = (request: Request) =>
         { expiresAt: guestExpiry(existing) },
         { headers: { "Cache-Control": "no-store" } },
       );
-    await limited("guest-shared-budget", "guest-sessions", 100);
+    await limited(
+      "guest-shared-budget",
+      "guest-sessions",
+      guestSharedLimits.sessions,
+    );
     const token = createGuestToken(process.env.MEDIA_SIGNING_SECRET!);
     const id = readGuestToken(token, process.env.MEDIA_SIGNING_SECRET!)!;
     return Response.json(

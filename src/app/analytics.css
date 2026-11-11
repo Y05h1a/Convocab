@@ -595,3 +595,59 @@ body:has(.lookup-panel, [role="dialog"]) .analytics-choice {
   border-radius: 12px;
   font-size: 14px;
 }
+.shared-usage {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid #cbd8d3;
+  border-radius: 16px;
+}
+.shared-usage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+.shared-usage-grid article {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #cbd8d3;
+  border-radius: 12px;
+}
+.shared-usage-grid h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.shared-usage-grid strong {
+  font-size: 22px;
+}
+.shared-usage progress {
+  --capacity-color: #247555;
+  width: 100%;
+  height: 10px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e4eae7;
+  accent-color: var(--capacity-color);
+}
+.shared-usage progress::-webkit-progress-bar {
+  background: #e4eae7;
+}
+.shared-usage progress::-webkit-progress-value {
+  background: var(--capacity-color);
+}
+.shared-usage progress::-moz-progress-bar {
+  background: var(--capacity-color);
+}
+.shared-usage-grid [data-state="Nearing limit"] progress {
+  --capacity-color: #a66800;
+}
+.shared-usage-grid [data-state="Limit reached"] progress {
+  --capacity-color: #c03935;
+}
+.shared-usage-grid span,
+.shared-usage-grid small {
+  font-size: 12px;
+}

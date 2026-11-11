@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import SharedUsageDashboard from "./shared-usage-dashboard";
 import type { summarizeAnalytics } from "@/lib/analytics-schema";
 type Report = ReturnType<typeof summarizeAnalytics> & { storage: string };
 export default function AnalyticsDashboard() {
@@ -44,6 +45,7 @@ export default function AnalyticsDashboard() {
     <main className="analytics-dashboard">
       <a href="/">← Convocab</a>
       <h1>Visitor & engagement analytics</h1>
+      <SharedUsageDashboard />
       <p>
         Visitor reach, including guests who only view a page. Measured browsers
         and estimated reach are shown separately. This dashboard does not track

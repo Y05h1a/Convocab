@@ -1,6 +1,6 @@
 import { providerError } from "./provider-errors";
 import { usageCount } from "./http";
-import { usageDay } from "./usage-policy";
+import { usageDay, supadataMonthlyCap } from "./usage-policy";
 import "server-only";
 import {
   fetchTranscript,
@@ -199,9 +199,7 @@ async function supadata(videoId: string) {
     };
   };
   const resolveResult = async (endpoint: URL) => {
-    const configured = Number(process.env.SUPADATA_MONTHLY_CAP ?? "100");
-    const cap =
-      Number.isSafeInteger(configured) && configured >= 0 ? configured : 100;
+    const cap = supadataMonthlyCap();
     await usageCount(
       "shared:supadata:" + usageDay().slice(0, 7),
       cap,
