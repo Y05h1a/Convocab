@@ -125,34 +125,12 @@ export default function AnalyticsDashboard() {
                 value={Math.min(200, data.reachEstimate.total)}
               />
             )}
-            <p>
-              {data.uniqueVisitors} consented unique browsers measured. The
-              estimate includes unlinked traffic, but does not verify 200
-              different people.
-            </p>
-            {data.reachEstimate.viewsPerVisitor !== null ? (
-              <p>
-                Estimate: {data.uniqueVisitors} measured browsers +{" "}
-                {data.unlinkedViews} unlinked views ÷{" "}
-                {data.reachEstimate.viewsPerVisitor.toFixed(2)} views per
-                consented browser. Based on{" "}
-                {data.reachEstimate.consentedPageViews} page views from{" "}
-                {data.reachEstimate.sampleVisitors} browsers in this period;
-                calculated before rounding.
-              </p>
-            ) : (
+            {data.reachEstimate.viewsPerVisitor === null && (
               <p>
                 No consented page-view sample yet. Unlinked views remain
                 counted; their visitor count cannot be estimated yet.
               </p>
             )}
-            {data.reachEstimate.smallSample &&
-              data.reachEstimate.viewsPerVisitor !== null && (
-                <p>
-                  Early estimate: fewer than 30 sampled browsers. Expect
-                  fluctuations.
-                </p>
-              )}
             <details>
               <summary>How reliable is this estimate?</summary>
               <p>
