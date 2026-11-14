@@ -45,11 +45,9 @@ export default function AnalyticsDashboard() {
     <main className="analytics-dashboard">
       <a href="/">← Convocab</a>
       <h1>Visitor & engagement analytics</h1>
-      <SharedUsageDashboard />
       <p>
-        Visitor reach, including guests who only view a page. Measured browsers
-        and estimated reach are shown separately. This dashboard does not track
-        itself.
+        Visitor reach, including guests who only view a page. This dashboard
+        does not track itself.
       </p>
       <div className="analytics-toolbar">
         <label>
@@ -91,19 +89,10 @@ export default function AnalyticsDashboard() {
         <>
           <div className="analytics-cards">
             {[
-              [
-                "Estimated total visitors",
-                data.reachEstimate.total === null
-                  ? "Not available"
-                  : `≈ ${data.reachEstimate.total}`,
-              ],
-              ["Consented unique browsers", data.uniqueVisitors],
-              ["Unlinked page views", data.unlinkedViews],
               ["Total page views", data.pageViews],
+              ["Unlinked page views", data.unlinkedViews],
               ["Consented sessions", data.sessions],
               ["Returning browsers (2+ sessions)", data.returningVisitors],
-              ["Visitors with recorded interaction", data.engagedVisitors],
-              ["Visitors with no interaction recorded", data.viewOnlyVisitors],
             ].map(([label, value]) => (
               <section key={String(label)}>
                 <strong>{value}</strong>
@@ -111,39 +100,6 @@ export default function AnalyticsDashboard() {
               </section>
             ))}
           </div>
-          <section>
-            <h2>
-              Estimated reach target:{" "}
-              {data.reachEstimate.total === null
-                ? "Not available"
-                : `≈ ${data.reachEstimate.total} / 200`}
-            </h2>
-            {data.reachEstimate.total !== null && (
-              <progress
-                aria-label="Estimated reach toward 200 visitors"
-                max={200}
-                value={Math.min(200, data.reachEstimate.total)}
-              />
-            )}
-            {data.reachEstimate.viewsPerVisitor === null && (
-              <p>
-                No consented page-view sample yet. Unlinked views remain
-                counted; their visitor count cannot be estimated yet.
-              </p>
-            )}
-            <details>
-              <summary>How reliable is this estimate?</summary>
-              <p>
-                It assumes unlinked visitors view pages as often as consenting
-                visitors. Consent choices and repeat visits can bias it in
-                either direction. Someone may appear in both groups after
-                changing their choice. Multiple devices, shared browsers,
-                cleared storage and missed visits also affect counts. This is a
-                rough model, not a confidence interval. No identifiers or
-                feature tracking are added for unlinked visits.
-              </p>
-            </details>
-          </section>
           <section>
             <h2>Viewing without interacting</h2>
             <p>
@@ -180,44 +136,6 @@ export default function AnalyticsDashboard() {
                 begin.
               </p>
             )}
-          </section>
-          <section>
-            <h2>Learning journey</h2>
-            <p>
-              Ordered steps within a consented session. Direct visits to Learn
-              count as visiting and opening the workspace. Only sessions
-              recorded with the new instrumentation are included; no earlier
-              actions are backfilled.
-            </p>
-            <ol className="analytics-funnel">
-              {data.funnel.map((step, index) => (
-                <li key={step.label}>
-                  <strong>{step.label}</strong>
-                  <span>{step.sessions} sessions</span>
-                  <progress
-                    aria-label={step.label}
-                    max={Math.max(1, data.funnel[0].sessions)}
-                    value={step.sessions}
-                  />
-                  {index > 0 && (
-                    <small>
-                      {data.funnel[index - 1].sessions
-                        ? Math.round(
-                            (step.sessions / data.funnel[index - 1].sessions) *
-                              100,
-                          )
-                        : 0}
-                      % of previous step
-                    </small>
-                  )}
-                </li>
-              ))}
-            </ol>
-            <p>
-              Returning browsers: {data.returningVisitors} had two or more
-              sessions within this period. New tabs can start new sessions; this
-              is not proof of a return on another day.
-            </p>
           </section>
           <section>
             <h2>Saves & lookup experience</h2>
@@ -273,10 +191,10 @@ export default function AnalyticsDashboard() {
             </table>
             <p>
               Daily browser counts overlap. Consented unique browsers are
-              deduplicated across the whole selected period; estimated reach is
-              calculated separately.
+              deduplicated across the whole selected period.
             </p>
           </section>
+          <SharedUsageDashboard />
           <section>
             <h2>Pages</h2>
             {Object.entries(data.pages).map(([page, count]) => (
