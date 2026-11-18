@@ -12,6 +12,7 @@ import "./learn.css";
 import "./landing.css";
 import "./demo.css";
 import "./analytics.css";
+import "./social.css";
 import { Analytics } from "@/components/analytics";
 import { analyticsEnabled } from "@/lib/analytics-store";
 export const metadata: Metadata = {

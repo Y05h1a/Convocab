@@ -32,7 +32,15 @@ export function sameOrigin(request: Request) {
   const expected = process.env.APP_URL
     ? new URL(process.env.APP_URL).origin
     : new URL(request.url).origin;
-  if (origin && origin !== expected)
+  // Preview deployments have their own trusted hostnames, not the live APP_URL.
+  const previewOrigins =
+    process.env.VERCEL_ENV === "preview"
+      ? [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+          .filter(Boolean)
+          .map((host) => `https://${host}`)
+      : [];
+  const allowed = previewOrigins.length ? previewOrigins : [expected];
+  if (origin && !allowed.includes(origin))
     throw new HttpError(
       403,
       "Open Convocab at its main site address, then try again.",

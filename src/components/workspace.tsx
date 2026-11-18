@@ -1,6 +1,7 @@
 "use client";
 import { createPlaybackSeekGuard } from "@/lib/playback-seek";
 import { transcriptPinyin, selectionPinyin } from "@/lib/pronunciation";
+import { Social } from "./social";
 import { StudioWordBank } from "./studio-word-bank";
 import { WordFileImport } from "./word-file-import";
 import { DemoUsage, useDemoUsage } from "./demo-usage";
@@ -58,6 +59,7 @@ import {
   Target,
   Play,
   Captions,
+  Users,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -155,7 +157,7 @@ export function Studio({
   const allowance = useDemoUsage(online, loaded);
   const [loadError, setLoadError] = useState("");
   const [view, setView] = useState<
-    "learn" | "listen" | "bank" | "review" | "goals" | "custom"
+    "learn" | "listen" | "bank" | "review" | "goals" | "custom" | "social"
   >("learn");
   const [lesson, setLesson] = useState<Lesson>(sample);
   const [notice, setNotice] = useState("");
@@ -1035,6 +1037,7 @@ export function Studio({
     { id: "bank" as const, label: "Word banks", icon: BookOpen },
     { id: "review" as const, label: "Flashcards", icon: Layers },
     { id: "custom" as const, label: "Lessons", icon: Sparkles },
+    { id: "social" as const, label: "Social", icon: Users },
     { id: "goals" as const, label: "My goals", icon: Target },
   ];
 
@@ -1120,7 +1123,7 @@ export function Studio({
                     ? "Word banks"
                     : view === "custom"
                       ? "Lessons"
-                      : view === "goals"
+                      : view === "social" ? "Social" : view === "goals"
                         ? "My goals"
                         : "Flashcards"}
             </strong>
@@ -1231,6 +1234,7 @@ export function Studio({
               )}
             >
               <div className="workspace-primary">
+                {view === "social" && <Social cloud={cloud} identity={identity} library={library} onSave={word => setLibrary(current => ({ ...current, words: current.words.some(w => w.id === word.id || (w.bankId === word.bankId && w.text === word.text && w.meaning === word.meaning)) ? current.words : [word, ...current.words] }))} />}
                 {view === "custom" && (
                   <CustomLessons
                     cloud={cloud}

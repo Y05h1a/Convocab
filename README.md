@@ -52,3 +52,13 @@ Open [localhost:3000](http://localhost:3000). Choose **Start learning → Contin
 To enable sign-in, imports, and AI features, copy [`.env.example`](.env.example) to `.env.local` and configure the relevant services. Keep `.env.local` private; it is excluded from Git. On Windows PowerShell, use `npm.cmd` if `npm` is blocked by execution policy.
 
 See the **[deployment guide](docs/deployment.md)** for Vercel setup, environment variables, and service configuration. The [development guide](docs/development.md) covers local tunnels, detailed limits, testing, and troubleshooting.
+
+## Social conversations
+
+Open `/learn` and choose **Social** in the sidebar. The local demo includes two sample contacts and a received word: save it to your bank, choose **Share a word**, and send it with a message. Demo conversations stay in this browser under `convocab-social-demo-v1:<identity>`; sample contacts do not generate replies. Saved words use the existing demo library.
+
+With Clerk and MongoDB configured, Social uses authenticated accounts. Choose **New chat**, enter an existing account’s username (optionally prefixed with @) or full verified email address, and select **Start chat**. Username lookup uses the Clerk account username, not the display name; accounts without usernames can be found by verified email. Exact matching connects both accounts, including learners who have never opened Social. Adding the same person again reopens the existing chat. Lookups are limited to 30 per account per day. Conversations refresh every five seconds while Social is open and show the latest 300 messages across the account. Only conversation participants can read messages or save shared words; sending a word verifies its ownership. Shared snapshots contain only the word, pronunciation, and meaning, never source recordings or transcript context. Saves deduplicate within the selected bank.
+
+`socialProfiles` stores display names and contacts (legacy internal codes are retained for database compatibility); `socialMessages` stores participant-scoped messages. The initial version does not include attachments, push notifications, read receipts, blocking/reporting, or older-message pagination. Email addresses are used for exact server-side lookup and are not returned in chat responses.
+
+To force a local demo when credentials are configured, run in PowerShell: `$env:LOCAL_PREVIEW='true'; npm run dev` (stop an existing dev server first). No additional service is required for the demo. The development-only `/preview/social` page starts empty; use **New chat** with `@mei` or `mei@example.com` to try the flow without contacting real accounts.
