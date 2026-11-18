@@ -1311,6 +1311,21 @@ export function Studio({
                       <ArrowLeft size={15} />
                       Listening library
                     </button>
+                    {!mobileView &&
+                      lesson.source === "youtube" &&
+                      lesson.status === "ready" && (
+                        <button
+                          ref={mobileEntry}
+                          className="mobile-view-entry button button-primary"
+                          onClick={() => {
+                            closeLookup();
+                            setFollow(false);
+                            setMobileView(true);
+                          }}
+                        >
+                          Enter mobile view
+                        </button>
+                      )}
                     <div className="section-heading lesson-heading">
                       <div>
                         <p className="eyebrow">LISTENING STUDIO</p>
@@ -1420,19 +1435,6 @@ export function Studio({
                             onClick={exitMobileView}
                           >
                             <X size={22} />
-                          </button>
-                        )}
-                        {!mobileView && lesson.source === "youtube" && (
-                          <button
-                            ref={mobileEntry}
-                            className="mobile-view-entry button"
-                            onClick={() => {
-                              closeLookup();
-                              setFollow(false);
-                              setMobileView(true);
-                            }}
-                          >
-                            Enter mobile view
                           </button>
                         )}
                         <section
@@ -1603,6 +1605,8 @@ export function Studio({
                               segments={lesson.segments}
                               onSeek={seek}
                               active={active}
+                              showPinyin={showPinyin}
+                              onShowPinyin={setShowPinyin}
                               onDismiss={closeLookup}
                               onSelect={(text, segment, anchor, offset) =>
                                 void lookup(text, segment, anchor, offset)

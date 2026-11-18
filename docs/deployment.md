@@ -284,3 +284,17 @@ Analytics ingestion has independent best-effort per-process bounds (240 identifi
 Library read windows (1,000 words, 50 recordings, 2,000 reviews), paged generated lessons, cache sizes and retention/cleanup windows are retrieval or lifecycle bounds, not provider quota errors. Guest recordings and generated lessons expire with their 24-hour session. Guest words remain in browser storage until the browser/user removes them.
 
 References checked for error handling: [MongoDB storage](https://www.mongodb.com/docs/atlas/reference/faq/storage/), [Clerk frontend errors](https://clerk.com/docs/guides/development/errors/frontend-api), [Clerk localization](https://clerk.com/docs/guides/customizing-clerk/localization), [Vercel function timeout](https://vercel.com/docs/errors/function_invocation_timeout). No live provider quotas were intentionally exhausted during testing.
+
+## Release checkout identity
+
+Vercel authorizes deployments by the Git commit author's linked account. Convocab releases use **Y05h1a** with the GitHub-linked email `196123124+Y05h1a@users.noreply.github.com`, for both author and committer. A local clone does not inherit the source repository's local identity configuration.
+
+Create a release copy using the repository helper:
+
+```powershell
+node scripts/create-release-checkout.mjs tmp/release-mobile HEAD
+node scripts/create-release-checkout.mjs --verify tmp/release-mobile
+git -C tmp/release-mobile show -s --format=fuller HEAD
+```
+
+The helper explicitly configures the release identity, preserves the origin remote, and rejects conflicting author/committer environment overrides. Run verification again before committing and pushing, and inspect the newly created commit's author and committer. Existing historical commits are unchanged by checkout configuration. Never change the machine-wide identity just to deploy this project.

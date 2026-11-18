@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SeekableTranscriptLine } from "./seekable-transcript-line";
+import { selectionPinyin } from "@/lib/pronunciation";
 import { timestamp } from "@/lib/utils";
 import { useChinese } from "./chinese-script";
 import { sourceSelection } from "@/lib/chinese-script";
@@ -13,10 +14,14 @@ export function MobileTranscript({
   onDismiss,
   onSeek,
   active,
+  showPinyin,
+  onShowPinyin,
 }: {
   segments: Segment[];
   onSeek: (time: number) => void;
   active: number;
+  showPinyin: boolean;
+  onShowPinyin: (show: boolean) => void;
   onSelect: (
     text: string,
     segment: Pick<Segment, "text" | "start">,
@@ -35,6 +40,59 @@ export function MobileTranscript({
     y: number;
     selecting: boolean;
   } | null>(null);
+  const [fontSize, setFontSize] = useState(22);
+  const fontSizeRef = useRef(22);
+  const suppressPress = useRef(0);
+  const dismissRef = useRef(onDismiss);
+  dismissRef.current = onDismiss;
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    let pinch: { distance: number; size: number } | null = null;
+    const distance = (touches: TouchList) =>
+      Math.hypot(
+        touches[0].clientX - touches[1].clientX,
+        touches[0].clientY - touches[1].clientY,
+      );
+    const start = (event: TouchEvent) => {
+      if (event.touches.length !== 2) return;
+      event.preventDefault();
+      pinch = {
+        distance: Math.max(1, distance(event.touches)),
+        size: fontSizeRef.current,
+      };
+      gesture.current = null;
+      setRange(null);
+      suppressPress.current = Infinity;
+      dismissRef.current();
+    };
+    const move = (event: TouchEvent) => {
+      if (!pinch || event.touches.length !== 2) return;
+      event.preventDefault();
+      const size = Math.max(
+        16,
+        Math.min(36, (pinch.size * distance(event.touches)) / pinch.distance),
+      );
+      fontSizeRef.current = size;
+      setFontSize(size);
+    };
+    const end = (event: TouchEvent) => {
+      if (pinch && event.touches.length < 2) {
+        pinch = null;
+        suppressPress.current = Date.now() + 500;
+      }
+    };
+    element.addEventListener("touchstart", start, { passive: false });
+    element.addEventListener("touchmove", move, { passive: false });
+    element.addEventListener("touchend", end);
+    element.addEventListener("touchcancel", end);
+    return () => {
+      element.removeEventListener("touchstart", start);
+      element.removeEventListener("touchmove", move);
+      element.removeEventListener("touchend", end);
+      element.removeEventListener("touchcancel", end);
+    };
+  }, []);
   const [range, setRange] = useState<[number, number] | null>(null);
   const tokens = useMemo(() => {
     const segmenter = new Intl.Segmenter("zh", { granularity: "word" });
@@ -43,6 +101,18 @@ export function MobileTranscript({
       return Array.from(segmenter.segment(displayed), (part) => ({
         line: lineIndex,
         text: part.segment,
+        pronunciation: /\p{Script=Han}/u.test(part.segment)
+          ? selectionPinyin(
+              sourceSelection(
+                line.text,
+                displayed,
+                part.index,
+                part.index + part.segment.length,
+              ) ?? part.segment,
+              line.text,
+              sourceSelection(line.text, displayed, 0, part.index)?.length || 0,
+            )
+          : "",
         source:
           sourceSelection(
             line.text,
@@ -99,119 +169,149 @@ export function MobileTranscript({
     );
   }
   return (
-    <div
-      ref={root}
-      className="mobile-transcript transcript-lines"
-      aria-label="Transcript"
-      onContextMenu={(e) => e.preventDefault()}
-      onScroll={() => {
-        onDismiss();
-      }}
-      onPointerMove={(e) => {
-        const current = gesture.current;
-        if (!current || current.id !== e.pointerId) return;
-        const dx = Math.abs(e.clientX - current.x);
-        const dy = Math.abs(e.clientY - current.y);
-        if (!current.selecting) {
-          if (dy > 8 && dy >= dx) {
-            gesture.current = null;
-            setRange(null);
+    <div className="mobile-transcript-shell">
+      <div className="mobile-transcript-toolbar">
+        <label>
+          <input
+            type="checkbox"
+            checked={showPinyin}
+            onChange={(event) => onShowPinyin(event.target.checked)}
+          />{" "}
+          Pinyin
+        </label>
+      </div>
+      <div
+        ref={root}
+        className="mobile-transcript transcript-lines"
+        aria-label="Transcript"
+        style={{ fontSize }}
+        onClickCapture={(event) => {
+          if (Date.now() < suppressPress.current) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+        onScroll={() => {
+          onDismiss();
+        }}
+        onPointerMove={(e) => {
+          const current = gesture.current;
+          if (
+            !current ||
+            current.id !== e.pointerId ||
+            Date.now() < suppressPress.current
+          )
             return;
+          const dx = Math.abs(e.clientX - current.x);
+          const dy = Math.abs(e.clientY - current.y);
+          if (!current.selecting) {
+            if (dy > 8 && dy >= dx) {
+              gesture.current = null;
+              setRange(null);
+              return;
+            }
+            if (dx <= 8) return;
+            current.selecting = true;
           }
-          if (dx <= 8) return;
-          current.selecting = true;
-        }
-        const target = document
-          .elementFromPoint(e.clientX, e.clientY)
-          ?.closest<HTMLElement>("[data-token]");
-        if (!target || !root.current?.contains(target)) return;
-        current.end = Number(target.dataset.token);
-        setRange([
-          Math.min(current.start, current.end),
-          Math.max(current.start, current.end),
-        ]);
-      }}
-      onPointerUp={(e) => {
-        const current = gesture.current;
-        if (!current || current.id !== e.pointerId) return;
-        gesture.current = null;
-        finish(current.start, current.end);
-      }}
-      onPointerCancel={() => {
-        gesture.current = null;
-        setRange(null);
-      }}
-    >
-      <p className="mobile-selection-hint">
-        Tap words to translate; drag sideways to select. Tap a timestamp or line
-        space to seek. Swipe up or down to scroll.
-      </p>
-      {segments.map((line, lineIndex) => (
-        <SeekableTranscriptLine
-          className={
-            active === lineIndex
-              ? "mobile-transcript-line is-current"
-              : "mobile-transcript-line"
-          }
-          lang={chinese.lang}
-          key={line.id}
-          index={lineIndex}
-          onSeek={() => {
-            onDismiss();
-            onSeek(line.start);
-          }}
-        >
-          <button
-            className="mobile-line-seek"
-            aria-label={`Seek to ${timestamp(line.start)}`}
-            onClick={() => {
+          const target = document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest<HTMLElement>("[data-token]");
+          if (!target || !root.current?.contains(target)) return;
+          current.end = Number(target.dataset.token);
+          setRange([
+            Math.min(current.start, current.end),
+            Math.max(current.start, current.end),
+          ]);
+        }}
+        onPointerUp={(e) => {
+          const current = gesture.current;
+          if (!current || current.id !== e.pointerId) return;
+          gesture.current = null;
+          finish(current.start, current.end);
+        }}
+        onPointerCancel={() => {
+          gesture.current = null;
+          setRange(null);
+        }}
+      >
+        {segments.map((line, lineIndex) => (
+          <SeekableTranscriptLine
+            className={
+              active === lineIndex
+                ? "mobile-transcript-line is-current"
+                : "mobile-transcript-line"
+            }
+            lang={chinese.lang}
+            key={line.id}
+            index={lineIndex}
+            onSeek={() => {
               onDismiss();
               onSeek(line.start);
             }}
           >
-            {timestamp(line.start)}
-          </button>
-          <div>
-            {lines[lineIndex].map(({ token, index }) => (
-              <span
-                key={index}
-                data-token={index}
-                role="button"
-                tabIndex={0}
-                aria-label={`Translate ${token.text}`}
-                className={
-                  range && index >= range[0] && index <= range[1]
-                    ? "is-selected"
-                    : undefined
-                }
-                onPointerDown={(e) => {
-                  if (!e.isPrimary || e.button !== 0) return;
-                  onDismiss();
-                  gesture.current = {
-                    id: e.pointerId,
-                    start: index,
-                    end: index,
-                    x: e.clientX,
-                    y: e.clientY,
-                    selecting: false,
-                  };
-                  setRange([index, index]);
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setRange([index, index]);
-                    finish(index, index);
+            <button
+              className="mobile-line-seek"
+              aria-label={`Seek to ${timestamp(line.start)}`}
+              onClick={() => {
+                onDismiss();
+                onSeek(line.start);
+              }}
+            >
+              {timestamp(line.start)}
+            </button>
+            <div className="mobile-word-flow">
+              {lines[lineIndex].map(({ token, index }) => (
+                <span
+                  key={index}
+                  data-token={index}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Translate ${token.text}`}
+                  className={
+                    range && index >= range[0] && index <= range[1]
+                      ? "is-selected"
+                      : undefined
                   }
-                }}
-              >
-                {token.text}
-              </span>
-            ))}
-          </div>
-        </SeekableTranscriptLine>
-      ))}
+                  onPointerDown={(e) => {
+                    if (
+                      !e.isPrimary ||
+                      e.button !== 0 ||
+                      Date.now() < suppressPress.current
+                    )
+                      return;
+                    onDismiss();
+                    gesture.current = {
+                      id: e.pointerId,
+                      start: index,
+                      end: index,
+                      x: e.clientX,
+                      y: e.clientY,
+                      selecting: false,
+                    };
+                    setRange([index, index]);
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setRange([index, index]);
+                      finish(index, index);
+                    }
+                  }}
+                >
+                  {showPinyin && (
+                    <span className="mobile-word-pinyin" aria-hidden="true">
+                      {token.pronunciation || "\u00a0"}
+                    </span>
+                  )}
+                  <span>{token.text}</span>
+                </span>
+              ))}
+            </div>
+          </SeekableTranscriptLine>
+        ))}
+      </div>
     </div>
   );
 }

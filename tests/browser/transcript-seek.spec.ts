@@ -154,3 +154,112 @@ test("clicking an audio transcript line seeks the recording", async ({
     .poll(() => audio.evaluate((el) => (el as HTMLAudioElement).currentTime))
     .toBe(10);
 });
+
+test.describe("mobile typography and viewport", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("entry, pinyin toggle, pinch reflow, and video fit", async ({
+    page,
+  }) => {
+    await videoFixture(page);
+    const entry = page.getByRole("button", { name: "Enter mobile view" });
+    const heading = page.locator(".lesson-heading .eyebrow");
+    const entryBox = (await entry.boundingBox())!;
+    expect(entryBox.y + entryBox.height).toBeLessThanOrEqual(
+      (await heading.boundingBox())!.y,
+    );
+    expect(
+      await entry.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+    ).toBeGreaterThanOrEqual(18);
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      const script = page.getByRole("combobox", { name: "Chinese script" });
+      const rect = (await script.boundingBox())!;
+      expect(rect.width).toBeGreaterThanOrEqual(150);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: "tmp/mobile-entry-updated.png" });
+    await entry.click();
+    await expect(
+      page.getByText("Tap words to translate", { exact: false }),
+    ).toHaveCount(0);
+    const pinyin = page
+      .locator(".mobile-transcript-toolbar")
+      .getByRole("checkbox", { name: "Pinyin" });
+    await expect(pinyin).toBeChecked();
+    await expect(page.locator(".mobile-word-pinyin").first()).toHaveText(
+      "nǐ hǎo",
+    );
+    await page.screenshot({ path: "tmp/mobile-pinyin-updated.png" });
+    await pinyin.uncheck();
+    await expect(page.locator(".mobile-word-pinyin")).toHaveCount(0);
+    await page.screenshot({ path: "tmp/mobile-no-pinyin-updated.png" });
+    await pinyin.check();
+    const cdp = await page.context().newCDPSession(page);
+    const pinch = async (from: number, to: number) => {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [
+          { x: 195 - from / 2, y: 460, id: 1 },
+          { x: 195 + from / 2, y: 460, id: 2 },
+        ],
+      });
+      for (let step = 1; step <= 5; step++) {
+        const span = from + ((to - from) * step) / 5;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [
+            { x: 195 - span / 2, y: 460, id: 1 },
+            { x: 195 + span / 2, y: 460, id: 2 },
+          ],
+        });
+      }
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+    };
+    const font = () =>
+      page
+        .locator(".mobile-transcript-line")
+        .first()
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const initialHeight = (await page
+      .locator(".mobile-transcript-line")
+      .first()
+      .boundingBox())!.height;
+    await pinch(90, 160);
+    await expect.poll(font).toBeGreaterThan(30);
+    expect(await page.evaluate(() => window.visualViewport?.scale)).toBe(1);
+    expect(
+      (await page.locator(".mobile-transcript-line").first().boundingBox())!
+        .height,
+    ).toBeGreaterThan(initialHeight);
+    await page.screenshot({ path: "tmp/mobile-zoom-updated.png" });
+    await pinch(160, 80);
+    await expect.poll(font).toBeLessThan(22);
+    expect(await page.evaluate("window.__seeks")).toEqual([]);
+    await expect(page.getByRole("dialog", { name: "Save phrase" })).toHaveCount(
+      0,
+    );
+    for (const [width, height] of [
+      [320, 740],
+      [390, 844],
+      [430, 932],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const frame = (await page
+        .getByTitle("YouTube lesson video")
+        .boundingBox())!;
+      expect(frame.x).toBe(0);
+      expect(frame.width).toBe(width);
+      expect(
+        await page
+          .locator(".mobile-transcript")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+    }
+  });
+});
