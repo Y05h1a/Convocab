@@ -2,6 +2,7 @@
 import { createPlaybackSeekGuard } from "@/lib/playback-seek";
 import { transcriptPinyin, selectionPinyin } from "@/lib/pronunciation";
 import { StudioWordBank } from "./studio-word-bank";
+import { WordFileImport } from "./word-file-import";
 import { DemoUsage, useDemoUsage } from "./demo-usage";
 import { SourceIllustration } from "./source-illustration";
 import { AudioVisualizer } from "./audio-visualizer";
@@ -1759,13 +1760,17 @@ export function Studio({
                         <Download size={16} />
                         Export
                       </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("custom")}
-                      >
-                        <Sparkles size={16} />
-                        Lessons
-                      </Button>
+                      <WordFileImport
+                        banks={library.banks}
+                        words={library.words}
+                        selectedBank={bank}
+                        cloud={cloud}
+                        identity={identity}
+                        onSaved={(word) => setLibrary((current) => ({
+                          ...current,
+                          words: [word, ...current.words.filter((item) => item.id !== word.id)],
+                        }))}
+                      />
                     </div>
                     <div className="usage-filters">
                       <UsageLabelGenerator
@@ -1789,12 +1794,12 @@ export function Studio({
                         }
                       />
                       <label>
-                        Register
+                        Speech style
                         <select
                           value={registerFilter}
                           onChange={(e) => setRegisterFilter(e.target.value)}
                         >
-                          <option value="all">All registers</option>
+                          <option value="all">All speech styles</option>
                           <option value="unknown">Unknown / unlabeled</option>
                           {registers.map((key) => (
                             <option key={key} value={key}>
@@ -1804,12 +1809,12 @@ export function Studio({
                         </select>
                       </label>
                       <label>
-                        Domain
+                        Topic
                         <select
                           value={domainFilter}
                           onChange={(e) => setDomainFilter(e.target.value)}
                         >
-                          <option value="all">All domains</option>
+                          <option value="all">All topics</option>
                           <option value="unknown">Unknown / unlabeled</option>
                           {domains.map((key) => (
                             <option key={key} value={key}>

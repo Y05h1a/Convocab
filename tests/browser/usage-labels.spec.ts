@@ -30,14 +30,14 @@ test("saves multiple usage labels, persists edits, filters them, and clears to u
     .click();
   await expect(page.locator(".word-row .usage-tags")).toContainText("Casual");
   await page
-    .getByRole("combobox", { name: "Register", exact: true })
+    .getByRole("combobox", { name: "Speech style", exact: true })
     .selectOption("formal");
   await expect(page.locator(".word-row")).toHaveCount(0);
   await page
-    .getByRole("combobox", { name: "Register", exact: true })
+    .getByRole("combobox", { name: "Speech style", exact: true })
     .selectOption("casual");
   await page
-    .getByRole("combobox", { name: "Domain", exact: true })
+    .getByRole("combobox", { name: "Topic", exact: true })
     .selectOption("travel");
   await expect(page.locator(".word-row")).toHaveCount(1);
   await page.getByRole("button", { name: /^Edit / }).click();
@@ -55,10 +55,10 @@ test("saves multiple usage labels, persists edits, filters them, and clears to u
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(page.locator(".word-row")).toHaveCount(0);
   await page
-    .getByRole("combobox", { name: "Register", exact: true })
+    .getByRole("combobox", { name: "Speech style", exact: true })
     .selectOption("unknown");
   await page
-    .getByRole("combobox", { name: "Domain", exact: true })
+    .getByRole("combobox", { name: "Topic", exact: true })
     .selectOption("unknown");
   await expect(page.locator(".word-row")).toHaveCount(1);
   await page.reload();

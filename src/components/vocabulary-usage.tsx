@@ -26,7 +26,7 @@ export function VocabularyUsageEditor({
       </p>
       {(["registers", "domains"] as const).map((kind) => (
         <fieldset key={kind} disabled={disabled}>
-          <legend>{kind === "registers" ? "Register" : "Domain"}</legend>
+          <legend>{kind === "registers" ? "Speech style" : "Topic"}</legend>
           <div className="usage-choices">
             {(kind === "registers" ? registers : domains).map((option) => (
               <label key={option}>

@@ -16,14 +16,14 @@ const registerSchema = z
   .max(registers.length)
   .refine(
     (values) => new Set(values).size === values.length,
-    "Choose each register once.",
+    "Choose each speech style once.",
   );
 const domainSchema = z
   .array(z.enum(domains))
   .max(domains.length)
   .refine(
     (values) => new Set(values).size === values.length,
-    "Choose each domain once.",
+    "Choose each topic once.",
   );
 export const usageShape = { registers: registerSchema, domains: domainSchema };
 export type VocabularyUsage = {
