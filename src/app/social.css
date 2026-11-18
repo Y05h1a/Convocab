@@ -472,3 +472,115 @@
 .social-composer-tools .button {
   font-size: 12px;
 }
+
+/* Size Social from the complete workspace, not an estimated chrome height. */
+.app-shell.social-workspace {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.social-workspace > main {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.social-workspace .demo-strip,
+.social-workspace .mobile-nav {
+  flex-shrink: 0;
+}
+.social-workspace .demo-strip {
+  position: relative;
+  z-index: 5;
+}
+.social-workspace .demo-allowance-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 45dvh;
+  overflow: auto;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 8px 20px #00000018;
+}
+.social-workspace .page-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 20px 8px;
+  gap: 8px;
+}
+.social-workspace .workspace-columns,
+.social-workspace .workspace-primary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+.social-workspace .social-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.social-workspace .social-layout {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.social-workspace .social-heading {
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+.social-workspace .social-save-setting {
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.social-workspace .page-content > .page-footer {
+  margin: 0;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+.social-workspace .footer-brand-row {
+  padding: 0;
+}
+.social-workspace .footer-guide {
+  display: none;
+}
+@media (max-width: 900px) {
+  .social-workspace .social-layout {
+    grid-template-columns: 150px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .social-workspace .social-chat {
+    height: auto;
+  }
+  .social-workspace .social-friends {
+    max-height: 80px;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 650px) {
+  .social-workspace .page-content {
+    padding: 6px 8px;
+  }
+  .social-workspace .social-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .social-workspace .social-contacts {
+    max-height: 80px;
+    padding: 6px;
+  }
+  .social-workspace .social-friends {
+    max-height: 55px;
+  }
+  .social-workspace .social-vocabulary-builder {
+    max-height: 130px;
+  }
+}

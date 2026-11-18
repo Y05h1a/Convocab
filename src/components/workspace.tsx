@@ -143,11 +143,14 @@ export function Studio({
   features,
   signedIn,
   identity,
+  socialPreview = false,
 }: {
   features: Features;
   signedIn: boolean;
   identity: string;
+  socialPreview?: boolean;
 }) {
+  const previewSocial = process.env.NODE_ENV === "development" && socialPreview;
   const cloud = features.cloud && signedIn;
   const online = cloud || !!features.guest;
   const [library, setLibrary] = useState<Library>(() =>
@@ -158,7 +161,7 @@ export function Studio({
   const [loadError, setLoadError] = useState("");
   const [view, setView] = useState<
     "learn" | "listen" | "bank" | "review" | "goals" | "custom" | "social"
-  >("learn");
+  >(previewSocial ? "social" : "learn");
   const [lesson, setLesson] = useState<Lesson>(sample);
   const [notice, setNotice] = useState("");
   const [setup, setSetup] = useState(false);
@@ -320,7 +323,7 @@ export function Studio({
     try {
       if (cloud) setLibrary(await api<Library>("library"));
       else {
-        const saved = localStorage.getItem("convocab-demo-v2");
+        const saved = previewSocial ? null : localStorage.getItem("convocab-demo-v2");
         if (saved) {
           const value = JSON.parse(saved);
           if (
@@ -352,7 +355,7 @@ export function Studio({
     void load(); /* Identity changes remount the studio. */
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (loaded && !cloud) {
+    if (loaded && !cloud && !previewSocial) {
       try {
         localStorage.setItem(
           "convocab-demo-v2",
@@ -364,7 +367,7 @@ export function Studio({
         );
       }
     }
-  }, [library, loaded, cloud]);
+  }, [library, loaded, cloud, previewSocial]);
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => setNotice(""), 6500);
@@ -1046,7 +1049,7 @@ export function Studio({
   ];
 
   const content = (
-    <div className="app-shell">
+    <div className={cn("app-shell", view === "social" && "social-workspace")}>
       {preferences.preferences.backdrop && (
         <div
           className="workspace-backdrop"
@@ -1238,7 +1241,7 @@ export function Studio({
               )}
             >
               <div className="workspace-primary">
-                {view === "social" && signedIn && <Social cloud={cloud} identity={identity} library={library} onSave={word => setLibrary(current => ({ ...current, words: current.words.some(w => w.id === word.id || (w.bankId === word.bankId && w.text === word.text && w.meaning === word.meaning)) ? current.words : [word, ...current.words] }))} />}
+                {view === "social" && signedIn && <Social preview={previewSocial} cloud={cloud} identity={identity} library={library} onSave={word => setLibrary(current => ({ ...current, words: current.words.some(w => w.id === word.id || (w.bankId === word.bankId && w.text === word.text && w.meaning === word.meaning)) ? current.words : [word, ...current.words] }))} />}
                 {view === "custom" && (
                   <CustomLessons
                     cloud={cloud}
@@ -2140,7 +2143,7 @@ export function Studio({
           </div>
         )}
       </main>
-      <GoalOnboarding settings={preferences} />
+      {!previewSocial && <GoalOnboarding settings={preferences} />}
       <Dialog
         open={!!editing}
         onOpenChange={(open) => {

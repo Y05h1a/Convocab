@@ -9,6 +9,8 @@ test("Word Bank keeps the composer anchored and fillers separate from search on 
   ]) {
     await page.setViewportSize(viewport);
     await page.goto("/preview/social");
+    await expect(page.locator(".demo-strip")).toBeVisible();
+    await expect(page.locator(".page-footer")).toBeVisible();
     await page
       .getByRole("button", { name: "Save to word bank", exact: true })
       .click();
@@ -30,6 +32,18 @@ test("Word Bank keeps the composer anchored and fillers separate from search on 
     );
     expect((await message.boundingBox())?.y).toBe(before?.y);
     expect((await send.boundingBox())?.y).toBe(sendBefore?.y);
+    await expect(send).toBeInViewport();
+    await expect(page.locator(".page-footer")).toBeInViewport();
+    expect(
+      await page
+        .locator(".page-content")
+        .evaluate(
+          (element) => element.scrollHeight <= element.clientHeight + 1,
+        ),
+    ).toBe(true);
+    await page.locator(".demo-allowance summary").click();
+    await expect(send).toBeInViewport();
+    await expect(page.locator(".page-footer")).toBeInViewport();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollHeight <= innerHeight,
