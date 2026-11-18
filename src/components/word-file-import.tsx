@@ -92,7 +92,7 @@ export function WordFileImport({
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
         disabled={!banks.length}
         onClick={() => {
           setBankId(
@@ -168,8 +168,8 @@ export function WordFileImport({
             />
           </label>
           <p className="small muted">
-            Text, pinyin, meaning, and context are restored. Recordings and
-            usage labels are not included in exports.
+            Restores text, pinyin, meaning, context, speech styles, and topics.
+            Older exports without labels also work. Recordings are not included.
           </p>
           {!cloud && (
             <p className="small muted">Guest imports stay in this browser.</p>

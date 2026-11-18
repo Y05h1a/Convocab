@@ -4,6 +4,34 @@ import { parseWordExport } from "../src/lib/word-import";
 
 const word = { text: "茶", pinyin: "chá", meaning: "tea", context: "一杯茶" };
 describe("vocabulary text imports", () => {
+  it("preserves multiple labels, empty labels, and missing labels in v2 exports", () => {
+    const words = [
+      {
+        ...word,
+        registers: ["casual", "neutral"] as ("casual" | "neutral")[],
+        domains: ["travel", "everyday"] as ("travel" | "everyday")[],
+      },
+      { ...word, registers: [], domains: [] },
+      word,
+    ];
+    expect(exportBank(words)).toContain("Convocab vocabulary v2");
+    expect(parseWordExport(exportBank(words))).toEqual(words);
+  });
+  it("still imports original four-column v1 exports", () => {
+    expect(
+      parseWordExport(
+        "Convocab vocabulary v1\ntext\tpinyin\tmeaning\tcontext\n茶\tchá\ttea\t一杯茶",
+      ),
+    ).toEqual([word]);
+  });
+  it("rejects malformed, unsupported, or duplicate labels", () => {
+    const prefix = exportBank([word]);
+    for (const labels of ["not-json", '["unknown"]', '["casual","casual"]']) {
+      expect(() =>
+        parseWordExport(prefix.slice(0, -2) + "\t" + labels + "\t[]"),
+      ).toThrow("Line 3");
+    }
+  });
   it("round trips escaped tabs, line breaks, and literal escape sequences", () => {
     const words = [
       word,

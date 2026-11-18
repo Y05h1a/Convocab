@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { usageShape } from "./vocabulary-labels";
+import { usageShape, type VocabularyUsage } from "./vocabulary-labels";
 import type { Segment } from "./types";
 export const MAX_BYTES = 50 * 1024 * 1024;
 export const MAX_SECONDS = 900;
@@ -80,7 +80,12 @@ export function extension(name: string) {
   return ext && ["mp3", "wav", "m4a"].includes(ext) ? ext : null;
 }
 export function exportBank(
-  words: { text: string; pinyin: string; meaning: string; context: string }[],
+  words: ({
+    text: string;
+    pinyin: string;
+    meaning: string;
+    context: string;
+  } & VocabularyUsage)[],
 ) {
   const escape = (value: string) =>
     value
@@ -89,10 +94,19 @@ export function exportBank(
       .replaceAll("\r", "\\r")
       .replaceAll("\n", "\\n");
   return (
-    "Convocab vocabulary v1\ntext\tpinyin\tmeaning\tcontext\n" +
+    "Convocab vocabulary v2\ntext\tpinyin\tmeaning\tcontext\tspeech_styles\ttopics\n" +
     words
       .map((w) =>
-        [w.text, w.pinyin, w.meaning, w.context].map(escape).join("\t"),
+        [
+          w.text,
+          w.pinyin,
+          w.meaning,
+          w.context,
+          w.registers === undefined ? "" : JSON.stringify(w.registers),
+          w.domains === undefined ? "" : JSON.stringify(w.domains),
+        ]
+          .map(escape)
+          .join("\t"),
       )
       .join("\n")
   );

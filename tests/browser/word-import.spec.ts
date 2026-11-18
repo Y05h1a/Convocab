@@ -9,6 +9,8 @@ test("guest export imports persist and repeated files skip duplicates", async ({
     pinyin: "chá",
     meaning: "tea",
     context: "茶\n第二行\\n",
+    registers: ["neutral"] as "neutral"[],
+    domains: ["everyday", "travel"] as ("everyday" | "travel")[],
   };
   await page.goto("/learn");
   if (await page.getByRole("dialog").count())
@@ -17,6 +19,9 @@ test("guest export imports persist and repeated files skip duplicates", async ({
     .getByRole("button", { name: /Word banks/ })
     .first()
     .click();
+  await expect(
+    page.getByRole("button", { name: "Import", exact: true }),
+  ).toHaveClass(/button-ghost/);
   const file = {
     name: "vocabulary.txt",
     mimeType: "text/plain",

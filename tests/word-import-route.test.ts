@@ -40,7 +40,14 @@ import { POST } from "../src/app/api/word-import/route";
 const item = {
   accountId: "user-a",
   bankId: "bank-a",
-  word: { text: "茶", pinyin: "chá", meaning: "tea", context: "一杯茶" },
+  word: {
+    text: "茶",
+    pinyin: "chá",
+    meaning: "tea",
+    context: "一杯茶",
+    registers: ["neutral"],
+    domains: ["everyday", "travel"],
+  },
 };
 const request = (body: unknown = item, origin = "https://convocab.test") =>
   new Request("https://convocab.test/api/word-import", {

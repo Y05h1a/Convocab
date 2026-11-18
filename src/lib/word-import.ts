@@ -7,14 +7,22 @@ export const importedWordSchema = wordSchema
     pinyin: true,
     meaning: true,
     context: true,
+    registers: true,
+    domains: true,
   })
   .strict();
 export type ImportedWord = ReturnType<typeof importedWordSchema.parse>;
 export function parseWordExport(raw: string): ImportedWord[] {
   const lines = raw.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const version = lines.shift();
+  const header = lines.shift();
+  const legacy = version === "Convocab vocabulary v1";
   if (
-    lines.shift() !== "Convocab vocabulary v1" ||
-    lines.shift() !== "text\tpinyin\tmeaning\tcontext"
+    !(legacy && header === "text\tpinyin\tmeaning\tcontext") &&
+    !(
+      version === "Convocab vocabulary v2" &&
+      header === "text\tpinyin\tmeaning\tcontext\tspeech_styles\ttopics"
+    )
   )
     throw new Error("Choose a Convocab vocabulary .txt export.");
   while (lines.at(-1) === "") lines.pop();
@@ -36,12 +44,20 @@ export function parseWordExport(raw: string): ImportedWord[] {
     try {
       const fields = line.split("\t");
       if (
-        fields.length !== 4 ||
+        fields.length !== (legacy ? 4 : 6) ||
         fields.some((field) => /(?<!\\)(?:\\\\)*\\$/.test(field))
       )
         throw new Error("Invalid row");
-      const [text, pinyin, meaning, context] = fields.map(decode);
-      return importedWordSchema.parse({ text, pinyin, meaning, context });
+      const [text, pinyin, meaning, context, styles, topics] =
+        fields.map(decode);
+      return importedWordSchema.parse({
+        text,
+        pinyin,
+        meaning,
+        context,
+        ...(styles ? { registers: JSON.parse(styles) } : {}),
+        ...(topics ? { domains: JSON.parse(topics) } : {}),
+      });
     } catch {
       throw new Error(
         `Line ${index + 3} cannot be read. Re-export the file and try again.`,
