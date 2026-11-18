@@ -1752,14 +1752,6 @@ export function Studio({
                         <Plus size={16} />
                         New bank
                       </Button>
-                      <Button
-                        variant="ghost"
-                        disabled={!filtered.length}
-                        onClick={download}
-                      >
-                        <Download size={16} />
-                        Export
-                      </Button>
                       <WordFileImport
                         banks={library.banks}
                         words={library.words}
@@ -1771,6 +1763,14 @@ export function Studio({
                           words: [word, ...current.words.filter((item) => item.id !== word.id)],
                         }))}
                       />
+                      <Button
+                        variant="ghost"
+                        disabled={!filtered.length}
+                        onClick={download}
+                      >
+                        <Download size={16} />
+                        Export
+                      </Button>
                     </div>
                     <div className="usage-filters">
                       <UsageLabelGenerator
