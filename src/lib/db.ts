@@ -24,6 +24,7 @@ export async function database() {
       await client.connect();
       const db = client.db(process.env.MONGODB_DB || "convocab");
       await Promise.all([
+        db.collection("socialRelations").createIndex({ participants: 1 }),
         db
           .collection("socialProfiles")
           .createIndex({ code: 1 }, { unique: true }),

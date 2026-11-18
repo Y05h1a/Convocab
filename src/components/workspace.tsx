@@ -467,6 +467,10 @@ export function Studio({
     window.speechSynthesis.speak(utterance);
   }
   function navigate(next: typeof view) {
+    if (next === "social" && !signedIn) {
+      window.location.assign("/sign-in?redirect_url=%2Flearn");
+      return;
+    }
     trackAnalytics("workspace_view", next);
     if (next !== "listen") {
       setMobileView(false);
@@ -1234,7 +1238,7 @@ export function Studio({
               )}
             >
               <div className="workspace-primary">
-                {view === "social" && <Social cloud={cloud} identity={identity} library={library} onSave={word => setLibrary(current => ({ ...current, words: current.words.some(w => w.id === word.id || (w.bankId === word.bankId && w.text === word.text && w.meaning === word.meaning)) ? current.words : [word, ...current.words] }))} />}
+                {view === "social" && signedIn && <Social cloud={cloud} identity={identity} library={library} onSave={word => setLibrary(current => ({ ...current, words: current.words.some(w => w.id === word.id || (w.bankId === word.bankId && w.text === word.text && w.meaning === word.meaning)) ? current.words : [word, ...current.words] }))} />}
                 {view === "custom" && (
                   <CustomLessons
                     cloud={cloud}

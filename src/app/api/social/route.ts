@@ -9,7 +9,14 @@ import {
   HttpError,
   limited,
 } from "@/lib/http";
-import { socialAction, type SocialMessage } from "@/lib/social";
+import {
+  socialAction,
+  relationId,
+  composeVocabulary,
+  type SocialMessage,
+  type SocialRelation,
+  type SocialRequest,
+} from "@/lib/social";
 export const runtime = "nodejs";
 type Profile = { _id: string; code: string; name: string; contacts: string[] };
 type Message = SocialMessage & { _id: string };
@@ -38,6 +45,7 @@ async function storage(userId: string) {
   );
   return {
     profiles,
+    relations: db.collection<SocialRelation>("socialRelations"),
     messages: db.collection<Message>("socialMessages"),
     me: (await profiles.findOne({ _id: userId }))!,
   };
@@ -45,10 +53,46 @@ async function storage(userId: string) {
 export const GET = () =>
   handle(async () => {
     const userId = await owner();
-    const { profiles, messages, me } = await storage(userId);
-    const contacts = await profiles
-      .find({ _id: { $in: me.contacts } })
+    const { profiles, messages, relations, me } = await storage(userId);
+    const links = await relations.find({ participants: userId }).toArray();
+    const peers = await profiles
+      .find({
+        _id: {
+          $in: links.flatMap((link) =>
+            link.participants.filter((id) => id !== userId),
+          ),
+        },
+      })
       .toArray();
+    const peerMap = new Map(
+      peers.map((p) => [p._id, { id: p._id, name: p.name }]),
+    );
+    const contacts = links
+      .filter((link) => link.chat?.status === "accepted")
+      .flatMap((link) => {
+        const peer = peerMap.get(
+          link.participants.find((id) => id !== userId)!,
+        );
+        return peer ? [peer] : [];
+      });
+    const friends = links
+      .filter((link) => link.friend?.status === "accepted")
+      .flatMap((link) => {
+        const peer = peerMap.get(
+          link.participants.find((id) => id !== userId)!,
+        );
+        return peer ? [peer] : [];
+      });
+    const requests: SocialRequest[] = links.flatMap((link) => {
+      const peer = peerMap.get(link.participants.find((id) => id !== userId)!);
+      if (!peer) return [];
+      return (["chat", "friend"] as const).flatMap((kind) => {
+        const consent = link[kind];
+        return consent && consent.status !== "accepted"
+          ? [{ id: link._id, kind, ...consent, peer }]
+          : [];
+      });
+    });
     const history = await messages
       .find({ participants: userId })
       .sort({ createdAt: -1, _id: -1 })
@@ -57,7 +101,9 @@ export const GET = () =>
     return Response.json(
       {
         me: { id: userId, name: me.name },
-        contacts: contacts.map((p) => ({ id: p._id, name: p.name })),
+        contacts,
+        friends,
+        requests,
         messages: history.reverse().map(({ _id, ...m }) => m),
       },
       { headers: { "Cache-Control": "private, no-store" } },
@@ -69,7 +115,7 @@ export const POST = (request: Request) =>
     const userId = await owner();
     const input = socialAction.parse(await jsonBody(request));
     await limited(userId, "social", 500);
-    const { profiles, messages, me } = await storage(userId);
+    const { profiles, messages, relations } = await storage(userId);
     if (input.action === "profile") {
       await profiles.updateOne({ _id: userId }, { $set: { name: input.name } });
     } else if (input.action === "connect") {
@@ -116,31 +162,98 @@ export const POST = (request: Request) =>
               [peer.firstName, peer.lastName].filter(Boolean).join(" ") ||
               "Mandarin learner",
           },
-          $addToSet: { contacts: userId },
         },
         { upsert: true },
       );
-      await profiles.updateOne(
-        { _id: userId },
-        { $addToSet: { contacts: peer.id } },
+      const id = relationId(userId, peer.id);
+      // A single pair document keeps requests idempotent and acceptance atomic.
+      try {
+        await relations.updateOne(
+          { _id: id },
+          { $setOnInsert: { participants: [userId, peer.id] } },
+          { upsert: true },
+        );
+      } catch (error) {
+        if (!(
+          error &&
+          typeof error === "object" &&
+          "code" in error &&
+          error.code === 11000
+        ))
+          throw error;
+      }
+      await relations.updateOne(
+        { _id: id, [input.kind]: { $exists: false } },
+        { $set: { [input.kind]: { from: userId, status: "pending" } } },
       );
-      return Response.json({ contactId: peer.id });
+      const link = (await relations.findOne({ _id: id }))!;
+      return Response.json({
+        contactId: peer.id,
+        status: link[input.kind]!.status,
+      });
+    } else if (input.action === "respond") {
+      const result = await relations.updateOne(
+        {
+          _id: input.requestId,
+          participants: userId,
+          [input.kind + ".status"]: "pending",
+          [input.kind + ".from"]: { $ne: userId },
+        },
+        {
+          $set: {
+            [input.kind + ".status"]: input.accept ? "accepted" : "declined",
+          },
+        },
+      );
+      if (!result.matchedCount)
+        throw new HttpError(404, "This request is no longer available.");
     } else if (input.action === "send") {
-      if (!me.contacts.includes(input.recipient))
-        throw new HttpError(403, "Connect with this learner first.");
+      const link = await relations.findOne({
+        _id: relationId(userId, input.recipient),
+        participants: userId,
+        "chat.status": "accepted",
+      });
+      if (!link)
+        throw new HttpError(
+          403,
+          "The recipient must accept your chat request before you can send messages.",
+        );
       const { words } = await collections();
       const word = input.wordId
         ? await words.findOne({ userId, id: input.wordId })
         : null;
       if (input.wordId && !word)
         throw new HttpError(404, "That word is no longer in your bank.");
+      let text = input.text;
+      if (input.mode === "vocabulary") {
+        const ids = [
+          ...new Set(
+            input.tokens!.filter((t) => t.kind === "word").map((t) => t.id),
+          ),
+        ];
+        const saved = await words.find({ userId, id: { $in: ids } }).toArray();
+        try {
+          text = composeVocabulary(input.tokens!, saved);
+        } catch {
+          throw new HttpError(
+            400,
+            "A selected word is no longer in your bank. Remove it and try again.",
+          );
+        }
+        if (text.length > 2000)
+          throw new HttpError(
+            400,
+            "Messages must be 2,000 characters or fewer.",
+          );
+      }
       const id = randomUUID();
       await messages.insertOne({
         _id: id,
         id,
         sender: userId,
         participants: [userId, input.recipient],
-        text: input.text,
+        text,
+        mode: input.mode,
         ...(word
           ? {
               word: {
