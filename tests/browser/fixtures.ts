@@ -3,7 +3,7 @@ import { sample } from "../../src/lib/sample";
 
 // Fixture setup for transcript UI tests, not an assertion that offline imports
 // are enabled. The real disabled upload/import controls have separate tests.
-export async function openFixture(page: Page) {
+export async function openFixture(page: Page, lesson = sample) {
   if (await page.getByRole("dialog").count())
     await page.keyboard.press("Escape");
   await page.route("**/api/guest/session", (route) =>
@@ -12,7 +12,7 @@ export async function openFixture(page: Page) {
     }),
   );
   await page.route("**/api/youtube", (route) =>
-    route.fulfill({ json: sample }),
+    route.fulfill({ json: lesson }),
   );
   await page
     .getByRole("button", { name: "Import YouTube video", exact: true })

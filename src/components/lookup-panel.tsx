@@ -17,12 +17,14 @@ import {
   type PanelPoint,
 } from "@/lib/lookup-position";
 export function LookupPanel({
+  compact = false,
   open,
   anchor,
   identity,
   onClose,
   children,
 }: {
+  compact?: boolean;
   open: boolean;
   anchor: LookupAnchor | null;
   identity: string;
@@ -110,11 +112,11 @@ export function LookupPanel({
     drag.current = null;
     const place = () => {
       const bounds = viewport();
-      element.style.width = `${Math.max(0, Math.min(560, bounds.width - LOOKUP_MARGIN * 2))}px`;
+      element.style.width = `${Math.max(0, Math.min(compact ? 320 : 560, bounds.width - LOOKUP_MARGIN * 2))}px`;
       element.style.maxHeight = `${Math.max(0, Math.min(480, bounds.height - LOOKUP_MARGIN * 2))}px`;
       const size = element.getBoundingClientRect();
       updatePosition(
-        preferredPosition.current
+        !compact && preferredPosition.current
           ? clampLookupPosition(preferredPosition.current, size, bounds)
           : placeLookupPanel(anchor, size, bounds),
       );
@@ -131,7 +133,7 @@ export function LookupPanel({
       window.visualViewport?.removeEventListener("resize", place);
       window.visualViewport?.removeEventListener("scroll", place);
     };
-  }, [open, anchor, storageKey]);
+  }, [open, anchor, storageKey, compact]);
   const positioned = position !== null;
   useEffect(() => {
     if (!open || !positioned) return;
@@ -155,7 +157,7 @@ export function LookupPanel({
     <section
       ref={panel}
       tabIndex={-1}
-      className="lookup-panel"
+      className={compact ? "lookup-panel lookup-panel-compact" : "lookup-panel"}
       style={{
         left: position?.left,
         top: position?.top,
@@ -164,7 +166,7 @@ export function LookupPanel({
       role="dialog"
       aria-modal="false"
       aria-labelledby="lookup-panel-title"
-      aria-describedby="lookup-panel-description"
+      aria-describedby={compact ? undefined : "lookup-panel-description"}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
@@ -172,107 +174,123 @@ export function LookupPanel({
         }
       }}
     >
-      <header
-        className="lookup-drag-header"
-        onPointerDown={(event: PointerEvent<HTMLElement>) => {
-          if (
-            event.button !== 0 ||
-            (event.target as HTMLElement).closest(
-              "button:not(.lookup-drag-handle)",
+      {compact ? (
+        <header className="lookup-compact-header">
+          <h2 id="lookup-panel-title" className="sr-only">
+            Save phrase
+          </h2>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close lookup"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </header>
+      ) : (
+        <header
+          className="lookup-drag-header"
+          onPointerDown={(event: PointerEvent<HTMLElement>) => {
+            if (
+              event.button !== 0 ||
+              (event.target as HTMLElement).closest(
+                "button:not(.lookup-drag-handle)",
+              )
             )
-          )
-            return;
-          event.preventDefault();
-          panel.current
-            ?.querySelector<HTMLButtonElement>(".lookup-drag-handle")
-            ?.focus({ preventScroll: true });
-          drag.current = {
-            id: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            ...currentPosition.current,
-          };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const active = drag.current;
-          if (!active || active.id !== event.pointerId) return;
-          move({
-            left: active.left + event.clientX - active.x,
-            top: active.top + event.clientY - active.y,
-          });
-        }}
-        onPointerUp={(event) => {
-          drag.current = null;
-          if (event.currentTarget.hasPointerCapture(event.pointerId))
-            event.currentTarget.releasePointerCapture(event.pointerId);
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-        }}
-      >
-        <div>
-          <h2 id="lookup-panel-title">Save phrase</h2>
-          <p id="lookup-panel-description">
-            {manuallyPlaced
-              ? "Position kept for your next selection"
-              : "Drag the header to keep a position"}
-          </p>
-        </div>
-        <button
-          type="button"
-          className="lookup-reset-position"
-          title="Use automatic placement near the selected text"
-          disabled={!manuallyPlaced}
-          onClick={reset}
-        >
-          <RotateCcw size={14} aria-hidden="true" />
-          Near selection
-        </button>
-        <button
-          type="button"
-          className="icon-button lookup-drag-handle"
-          aria-label="Move lookup panel"
-          aria-describedby="lookup-move-help"
-          onKeyDown={(event) => {
-            const step = event.shiftKey ? 40 : 10;
-            const directions: Record<string, [number, number]> = {
-              ArrowLeft: [-step, 0],
-              ArrowRight: [step, 0],
-              ArrowUp: [0, -step],
-              ArrowDown: [0, step],
+              return;
+            event.preventDefault();
+            panel.current
+              ?.querySelector<HTMLButtonElement>(".lookup-drag-handle")
+              ?.focus({ preventScroll: true });
+            drag.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              ...currentPosition.current,
             };
-            if (event.key === "Home") {
-              event.preventDefault();
-              reset();
-            } else if (directions[event.key]) {
-              event.preventDefault();
-              const [x, y] = directions[event.key];
-              move({
-                left: currentPosition.current.left + x,
-                top: currentPosition.current.top + y,
-              });
-            }
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const active = drag.current;
+            if (!active || active.id !== event.pointerId) return;
+            move({
+              left: active.left + event.clientX - active.x,
+              top: active.top + event.clientY - active.y,
+            });
+          }}
+          onPointerUp={(event) => {
+            drag.current = null;
+            if (event.currentTarget.hasPointerCapture(event.pointerId))
+              event.currentTarget.releasePointerCapture(event.pointerId);
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+          }}
+          onLostPointerCapture={() => {
+            drag.current = null;
           }}
         >
-          <GripVertical size={20} />
-        </button>
-        <span id="lookup-move-help" className="sr-only">
-          Use arrow keys to move, Shift for larger steps, or Home to return to
-          the selected text.
-        </span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Close lookup"
-          onClick={onClose}
-        >
-          <X size={20} />
-        </button>
-      </header>
+          <div>
+            <h2 id="lookup-panel-title">Save phrase</h2>
+            <p id="lookup-panel-description">
+              {manuallyPlaced
+                ? "Position kept for your next selection"
+                : "Drag the header to keep a position"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="lookup-reset-position"
+            title="Use automatic placement near the selected text"
+            disabled={!manuallyPlaced}
+            onClick={reset}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            Near selection
+          </button>
+          <button
+            type="button"
+            className="icon-button lookup-drag-handle"
+            aria-label="Move lookup panel"
+            aria-describedby="lookup-move-help"
+            onKeyDown={(event) => {
+              const step = event.shiftKey ? 40 : 10;
+              const directions: Record<string, [number, number]> = {
+                ArrowLeft: [-step, 0],
+                ArrowRight: [step, 0],
+                ArrowUp: [0, -step],
+                ArrowDown: [0, step],
+              };
+              if (event.key === "Home") {
+                event.preventDefault();
+                reset();
+              } else if (directions[event.key]) {
+                event.preventDefault();
+                const [x, y] = directions[event.key];
+                move({
+                  left: currentPosition.current.left + x,
+                  top: currentPosition.current.top + y,
+                });
+              }
+            }}
+          >
+            <GripVertical size={20} />
+          </button>
+          <span id="lookup-move-help" className="sr-only">
+            Use arrow keys to move, Shift for larger steps, or Home to return to
+            the selected text.
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close lookup"
+            onClick={onClose}
+          >
+            <X size={20} />
+          </button>
+        </header>
+      )}
       {children}
     </section>
   );

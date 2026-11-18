@@ -50,7 +50,7 @@ it("reports shared and guest pools with bounded remaining capacity", async () =>
     ],
   });
   const report = await sharedUsageReport();
-  expect(report.rows).toHaveLength(15);
+  expect(report.rows).toHaveLength(17);
   expect(report.rows[0]).toMatchObject({ used: 601, remaining: 0, limit: 600 });
   expect(
     report.rows.find(
@@ -101,5 +101,5 @@ it("returns private uncached owner reports", async () => {
   );
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
-  expect((await response.json()).rows).toHaveLength(15);
+  expect((await response.json()).rows).toHaveLength(17);
 });

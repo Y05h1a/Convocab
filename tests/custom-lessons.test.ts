@@ -25,7 +25,7 @@ import {
 } from "../src/lib/custom-lessons";
 import { GET, POST } from "../src/app/api/custom-lessons/route";
 import { GET as detail } from "../src/app/api/custom-lessons/[id]/route";
-import { customLessonRequest, clozeLine } from "../src/lib/custom-lesson";
+import { customLessonRequest } from "../src/lib/custom-lesson";
 const words = ["茶", "咖啡", "牛奶", "糖", "水"].map((text, i) => ({
   id: `word-${i}`,
   text,
@@ -370,12 +370,6 @@ describe("saved custom lessons", () => {
       { ...input, userId: "other" },
     ])
       expect(customLessonRequest.safeParse(body).success).toBe(false);
-  });
-  it("uses literal text when building reusable cloze exercises", () => {
-    expect(clozeLine("我想喝茶。茶很好喝。", "茶")).toBe(
-      "我想喝＿＿＿。＿＿＿很好喝。",
-    );
-    expect(clozeLine("真的？真的？", "真的？")).toBe("＿＿＿＿＿＿");
   });
   it("protects routes from anonymous users and cross-origin generation", async () => {
     expect((await POST(request(input, "https://other.test"))).status).toBe(403);

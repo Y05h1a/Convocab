@@ -40,6 +40,14 @@ export const usagePolicy = {
     sharedDaily: 100,
     monthly: 2000,
   },
+  "translation-checks": {
+    label: "Translation checks",
+    provider: "Gemini",
+    daily: 10,
+    guest: 3,
+    sharedDaily: 100,
+    monthly: 2000,
+  },
 } as const;
 export type UsageAction = keyof typeof usagePolicy;
 export const guestSharedLimits = {
@@ -53,6 +61,9 @@ export function supadataMonthlyCap() {
   return Number.isSafeInteger(value) && value >= 0 ? value : 100;
 }
 export type UsageStatus = {
+  scope?: "shared";
+  monthlyLimit?: number;
+  monthlyRemaining?: number;
   action: UsageAction;
   label: string;
   remaining: number;
@@ -74,6 +85,7 @@ export function allowanceMessage(
   scope: "personal" | "shared" | "monthly",
 ) {
   const names: Record<string, string> = {
+    "translation-checks": "translation checking",
     lookups: "translation",
     uploads: "audio upload",
     "youtube-imports": "video import",

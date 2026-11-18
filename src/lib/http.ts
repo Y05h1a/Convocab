@@ -8,6 +8,7 @@ import { isGuest } from "./guest-limits";
 import { infrastructureError } from "./service-messages";
 import { blobErrorMessage } from "./blob-errors";
 import { allowanceMessage, guestSharedLimits } from "./usage-policy";
+import { isAdmin } from "./admin";
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -80,19 +81,23 @@ export async function usageCount(
 }
 export async function limited(userId: string, action: string, limit: number) {
   const day = usageDay();
+  const admin = isAdmin(userId);
   const policy = usagePolicy[action as UsageAction];
   if (!policy)
-    return usageCount(
+    return admin
+      ? undefined
+      : usageCount(
+          userId + ":" + action + ":" + day,
+          limit,
+          allowanceMessage(action, "personal"),
+        );
+  const personal = isGuest(userId) ? policy.guest : policy.daily;
+  if (!admin)
+    await usageCount(
       userId + ":" + action + ":" + day,
-      limit,
+      personal,
       allowanceMessage(action, "personal"),
     );
-  const personal = isGuest(userId) ? policy.guest : policy.daily;
-  await usageCount(
-    userId + ":" + action + ":" + day,
-    personal,
-    allowanceMessage(action, "personal"),
-  );
   await usageCount(
     "shared:" + action + ":" + day,
     policy.sharedDaily,
@@ -107,6 +112,7 @@ export async function limited(userId: string, action: string, limit: number) {
 }
 export async function usageStatus(userId: string) {
   const day = usageDay();
+  const admin = isAdmin(userId);
   const guest = isGuest(userId);
   const guestActions: Record<string, { action: string; cap: number }> = {
     lookups: { action: "lookups", cap: guestSharedLimits.lookups },
@@ -132,6 +138,32 @@ export async function usageStatus(userId: string) {
   const counts = new Map(documents.map((row) => [row._id, row.count]));
   const count = (key: string) => counts.get(key) || 0;
   return entries.map(([action, policy]) => {
+    if (admin) {
+      const remaining = Math.max(
+        0,
+        policy.sharedDaily - count("shared:" + action + ":" + day),
+      );
+      const monthlyRemaining = Math.max(
+        0,
+        policy.monthly - count("shared:" + action + ":" + day.slice(0, 7)),
+      );
+      return {
+        action,
+        label: policy.label,
+        scope: "shared" as const,
+        limit: policy.sharedDaily,
+        remaining,
+        monthlyLimit: policy.monthly,
+        monthlyRemaining,
+        blocked: remaining === 0 || monthlyRemaining === 0,
+        message:
+          monthlyRemaining === 0
+            ? allowanceMessage(action, "monthly")
+            : remaining === 0
+              ? allowanceMessage(action, "shared")
+              : undefined,
+      };
+    }
     const limit = guest ? policy.guest : policy.daily;
     const remaining = Math.max(
       0,

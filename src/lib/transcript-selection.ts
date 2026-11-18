@@ -17,7 +17,7 @@ export function readTranscriptSelection(
   )
     return null;
 
-  const parts: { index: number; text: string }[] = [];
+  const parts: { index: number; text: string; offset: number }[] = [];
   root.querySelectorAll<HTMLElement>(".segment-text").forEach((line, index) => {
     if (!range.intersectsNode(line)) return;
     const part = range.cloneRange();
@@ -34,7 +34,18 @@ export function readTranscriptSelection(
       start,
       start + part.toString().length,
     );
-    if (text?.trim()) parts.push({ index, text });
+    if (text?.trim())
+      parts.push({
+        index,
+        text,
+        offset:
+          sourceSelection(
+            segments[index]?.text || "",
+            line.textContent || "",
+            0,
+            start,
+          )?.length || 0,
+      });
   });
   if (!parts.length) return null;
   const first = parts[0].index;
@@ -50,5 +61,6 @@ export function readTranscriptSelection(
       .map((segment) => segment.text)
       .join("\n"),
     start: segments[first].start,
+    offset: parts[0].offset,
   };
 }

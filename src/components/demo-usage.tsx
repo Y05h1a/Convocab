@@ -76,25 +76,30 @@ export function DemoUsage({
   signedIn: boolean;
 }) {
   const survey = process.env.NEXT_PUBLIC_FEEDBACK_URL || "/feedback";
+  const admin = signedIn && rows.some((row) => row.scope === "shared");
   const actions = [
     "lookups",
     "uploads",
     "youtube-imports",
     "custom-lessons",
   ] as const;
-  const visibleRows = actions.map(
-    (action) =>
-      rows.find((row) => row.action === action) || {
-        action,
-        label: usagePolicy[action].label,
-        limit: signedIn ? usagePolicy[action].daily : usagePolicy[action].guest,
-        remaining: signedIn
-          ? usagePolicy[action].daily
-          : usagePolicy[action].guest,
-        blocked: false,
-        message: undefined,
-      },
-  );
+  const visibleRows: UsageStatus[] = admin
+    ? rows
+    : actions.map(
+        (action) =>
+          rows.find((row) => row.action === action) || {
+            action,
+            label: usagePolicy[action].label,
+            limit: signedIn
+              ? usagePolicy[action].daily
+              : usagePolicy[action].guest,
+            remaining: signedIn
+              ? usagePolicy[action].daily
+              : usagePolicy[action].guest,
+            blocked: false,
+            message: undefined,
+          },
+      );
   return (
     <div className="demo-strip">
       <details className="demo-allowance">
@@ -104,21 +109,31 @@ export function DemoUsage({
           ) : (
             <Gauge size={15} />
           )}
-          <strong>Demo</strong>
+          <strong>{admin ? "Admin" : "Demo"}</strong>
           <span>
-            {visibleRows.some((row) => row.limit > 0 && row.blocked)
-              ? "Allowance reached"
-              : "Translation & upload limits"}
+            {admin
+              ? "Shared demo limits"
+              : visibleRows.some((row) => row.limit > 0 && row.blocked)
+                ? "Allowance reached"
+                : "Translation & upload limits"}
           </span>
         </summary>
         <div className="demo-allowance-panel">
-          <strong>{online ? "Today's allowance" : "Demo allowances"}</strong>
+          <strong>
+            {admin
+              ? "Overall demo usage"
+              : online
+                ? "Today's allowance"
+                : "Demo allowances"}
+          </strong>
           <p>
             {!online
               ? "Local preview · no live translation or transcription requests."
               : unavailable
                 ? "Usage unavailable. Limits still apply."
-                : "Resets at midnight Pacific. Shared budgets also apply."}
+                : admin
+                  ? "No personal daily allowance. Shared daily limits reset at midnight Pacific; monthly limits reset on the 1st (Pacific)."
+                  : "Resets at midnight Pacific. Shared budgets also apply."}
           </p>
           <div className="allowance-grid">
             {visibleRows.map((row) => (
@@ -131,7 +146,9 @@ export function DemoUsage({
                   {row.label}
                   <b>
                     {online && rows.length
-                      ? `${row.remaining}/${row.limit} left`
+                      ? admin
+                        ? `${row.limit - row.remaining}/${row.limit} today`
+                        : `${row.remaining}/${row.limit} left`
                       : `${row.limit}/day`}
                   </b>
                 </span>
@@ -142,13 +159,29 @@ export function DemoUsage({
                   value={row.blocked ? 0 : row.remaining}
                 />
                 {row.message && <small>{row.message}</small>}
+                {admin &&
+                  row.monthlyLimit !== undefined &&
+                  row.monthlyRemaining !== undefined && (
+                    <small>
+                      {row.monthlyLimit - row.monthlyRemaining}/
+                      {row.monthlyLimit} this month · {row.monthlyRemaining}{" "}
+                      remaining
+                    </small>
+                  )}
               </div>
             ))}
           </div>
           <p>
             Saved study material stays available when an allowance runs out.
           </p>
-          <UsageSummary />
+          {admin ? (
+            <p>
+              Provider quotas and recording size/duration limits still apply.{" "}
+              <a href="/analytics">View all shared capacity</a>
+            </p>
+          ) : (
+            <UsageSummary />
+          )}
         </div>
       </details>
       <a

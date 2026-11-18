@@ -1,7 +1,11 @@
 "use client";
+import { transcriptPinyin, selectionPinyin } from "@/lib/pronunciation";
+import { StudioWordBank } from "./studio-word-bank";
 import { DemoUsage, useDemoUsage } from "./demo-usage";
 import { SourceIllustration } from "./source-illustration";
 import { AudioVisualizer } from "./audio-visualizer";
+import { SeekableTranscriptLine } from "./seekable-transcript-line";
+import { MobileTranscript } from "./mobile-transcript";
 import { TranscriptCopy } from "./transcript-copy";
 import { LookupPanel } from "./lookup-panel";
 import type { LookupAnchor } from "@/lib/lookup-position";
@@ -165,6 +169,31 @@ export function Studio({
   const [speed, setSpeed] = useState("1");
   const [showPinyin, setShowPinyin] = useState(true);
   const [follow, setFollow] = useState(true);
+  const [mobileView, setMobileView] = useState(false);
+  const mobileEntry = useRef<HTMLButtonElement>(null);
+  function closeLookup() {
+    lookupVersion.current++;
+    setLookupBusy(false);
+    setSelection(null);
+  }
+  function exitMobileView() {
+    setMobileView(false);
+    closeLookup();
+    requestAnimationFrame(() => mobileEntry.current?.focus());
+  }
+  useEffect(() => {
+    if (!mobileView) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") exitMobileView();
+    };
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", escape);
+    };
+  }, [mobileView]);
   const audio = useRef<HTMLAudioElement>(null);
   const youtube = useRef<YouTubeControls>(null);
   const [youtubeOpen, setYoutubeOpen] = useState(false);
@@ -429,6 +458,7 @@ export function Studio({
   function navigate(next: typeof view) {
     trackAnalytics("workspace_view", next);
     if (next !== "listen") {
+      setMobileView(false);
       lookupVersion.current++;
       setSelection(null);
       setLookupBusy(false);
@@ -469,6 +499,7 @@ export function Studio({
     text: string,
     segment: Pick<Segment, "text" | "start">,
     anchor: LookupAnchor | null = null,
+    selectionOffset?: number,
   ) {
     const lookupStarted = performance.now();
     if (!text.trim() || text.length > 300) {
@@ -512,15 +543,9 @@ export function Studio({
     setLookupError("");
     setLookupBusy(false);
     const version = ++lookupVersion.current;
-    let providerPronunciation = false;
-    void import("pinyin-pro")
-      .then(({ pinyin }) => {
-        if (version === lookupVersion.current && !providerPronunciation)
-          setPronunciation(pinyin(selected.text));
-      })
-      .catch(() => {
-        /* A provider response or manual entry can still supply pinyin. */
-      });
+    setPronunciation(
+      selectionPinyin(selected.text, segment.text, selectionOffset),
+    );
     const cacheKey = JSON.stringify(selected);
     if (!online || !features.lookup) {
       setMeaning(sampleMeanings[selected.text] || "");
@@ -563,9 +588,7 @@ export function Studio({
           delivery,
           latency: lookupLatency(performance.now() - lookupStarted),
         });
-        providerPronunciation = true;
         setMeaning(result.meaning);
-        setPronunciation(result.pinyin);
         setUsage({
           registers: result.registers || [],
           domains: result.domains || [],
@@ -601,6 +624,7 @@ export function Studio({
         browserSelection?.rangeCount
           ? browserSelection.getRangeAt(0).getBoundingClientRect()
           : null,
+        selected.offset,
       );
   }
   async function saveWord(event: FormEvent) {
@@ -1319,13 +1343,11 @@ export function Studio({
                           }
                         />
                       </div>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("bank")}
-                      >
-                        <BookOpen size={16} />
-                        Word bank
-                      </Button>
+                      <StudioWordBank
+                        key={lesson.id}
+                        words={library.words}
+                        lessonId={lesson.id}
+                      />
                     </div>
                     {lesson.status !== "ready" ? (
                       <div className="processing-panel">
@@ -1384,7 +1406,35 @@ export function Studio({
                         </Button>
                       </div>
                     ) : (
-                      <div className="studio-grid">
+                      <div
+                        className={cn(
+                          "studio-grid",
+                          mobileView && "studio-mobile-view",
+                        )}
+                      >
+                        {mobileView && (
+                          <button
+                            autoFocus
+                            className="mobile-view-exit"
+                            aria-label="Exit mobile view"
+                            onClick={exitMobileView}
+                          >
+                            <X size={22} />
+                          </button>
+                        )}
+                        {!mobileView && lesson.source === "youtube" && (
+                          <button
+                            ref={mobileEntry}
+                            className="mobile-view-entry button"
+                            onClick={() => {
+                              closeLookup();
+                              setFollow(false);
+                              setMobileView(true);
+                            }}
+                          >
+                            Enter mobile view
+                          </button>
+                        )}
                         <section
                           className={cn(
                             "player-panel",
@@ -1548,66 +1598,87 @@ export function Studio({
                               </button>
                             )}
                           </div>
-                          <div
-                            className="transcript-lines"
-                            ref={transcript}
-                            onMouseUp={capture}
-                            onTouchEnd={capture}
-                            onWheel={() => setFollow(false)}
-                            onTouchMove={() => setFollow(false)}
-                          >
-                            {lesson.segments.map((segment, index) => (
-                              <article
-                                key={segment.id}
-                                data-index={index}
-                                className={cn(
-                                  "transcript-line",
-                                  active === index &&
-                                    lesson.id !== "sample" &&
-                                    "is-current",
-                                )}
-                              >
-                                <button
-                                  className="timestamp"
-                                  disabled={lesson.id === "sample"}
-                                  onClick={() => seek(segment.start)}
-                                  aria-label={`Seek to ${timestamp(segment.start)}`}
+                          {mobileView ? (
+                            <MobileTranscript
+                              segments={lesson.segments}
+                              onSeek={seek}
+                              active={active}
+                              onDismiss={closeLookup}
+                              onSelect={(text, segment, anchor, offset) =>
+                                void lookup(text, segment, anchor, offset)
+                              }
+                            />
+                          ) : (
+                            <div
+                              className="transcript-lines"
+                              ref={transcript}
+                              onMouseUp={capture}
+                              onTouchEnd={capture}
+                              onWheel={() => setFollow(false)}
+                              onTouchMove={() => setFollow(false)}
+                            >
+                              {lesson.segments.map((segment, index) => (
+                                <SeekableTranscriptLine
+                                  key={segment.id}
+                                  index={index}
+                                  onSeek={() => {
+                                    if (
+                                      lesson.id !== "sample" ||
+                                      lesson.source === "youtube"
+                                    )
+                                      seek(segment.start);
+                                  }}
+                                  className={cn(
+                                    "transcript-line",
+                                    active === index &&
+                                      lesson.id !== "sample" &&
+                                      "is-current",
+                                  )}
                                 >
-                                  {timestamp(segment.start)}
-                                </button>
-                                <TranscriptCopy
-                                  text={segment.text}
-                                  pronunciation={segment.pinyin}
-                                  showPinyin={showPinyin}
-                                />
-                                <div className="segment-actions">
                                   <button
-                                    aria-label={`Look up line ${index + 1}`}
-                                    title="Look up this line"
-                                    onClick={(event) =>
-                                      void lookup(
-                                        segment.text,
-                                        segment,
-                                        event.currentTarget
-                                          .closest(".transcript-line")
-                                          ?.querySelector(".segment-text")
-                                          ?.getBoundingClientRect() ?? null,
-                                      )
-                                    }
+                                    className="timestamp"
+                                    disabled={lesson.id === "sample"}
+                                    onClick={() => seek(segment.start)}
+                                    aria-label={`Seek to ${timestamp(segment.start)}`}
                                   >
-                                    <Plus size={17} />
+                                    {timestamp(segment.start)}
                                   </button>
-                                  <button
-                                    aria-label={`Read line ${index + 1}`}
-                                    title="Read this line"
-                                    onClick={() => speak(segment.text)}
-                                  >
-                                    <Volume2 size={16} />
-                                  </button>
-                                </div>
-                              </article>
-                            ))}
-                          </div>
+                                  <TranscriptCopy
+                                    text={segment.text}
+                                    pronunciation={transcriptPinyin(
+                                      segment.text,
+                                    )}
+                                    showPinyin={showPinyin}
+                                  />
+                                  <div className="segment-actions">
+                                    <button
+                                      aria-label={`Look up line ${index + 1}`}
+                                      title="Look up this line"
+                                      onClick={(event) =>
+                                        void lookup(
+                                          segment.text,
+                                          segment,
+                                          event.currentTarget
+                                            .closest(".transcript-line")
+                                            ?.querySelector(".segment-text")
+                                            ?.getBoundingClientRect() ?? null,
+                                        )
+                                      }
+                                    >
+                                      <Plus size={17} />
+                                    </button>
+                                    <button
+                                      aria-label={`Read line ${index + 1}`}
+                                      title="Read this line"
+                                      onClick={() => speak(segment.text)}
+                                    >
+                                      <Volume2 size={16} />
+                                    </button>
+                                  </div>
+                                </SeekableTranscriptLine>
+                              ))}
+                            </div>
+                          )}
                           <div className="transcript-footer">
                             <span className="tiny-dot" />
                             Select a word, a phrase, or a whole sentence.
@@ -2154,6 +2225,7 @@ export function Studio({
         </form>
       </Dialog>
       <LookupPanel
+        compact={mobileView}
         identity={identity}
         open={!!selection}
         anchor={lookupAnchor}
@@ -2164,32 +2236,34 @@ export function Studio({
         }}
       >
         <form onSubmit={saveWord} className="form-stack">
-          <div className="lookup-copy-fields">
-            <div className="selected-phrase">
-              <TranscriptCopy
-                text={selection?.text ?? ""}
-                pronunciation={pronunciation}
-              />
-              <button
-                type="button"
-                className="speaker"
-                aria-label="Hear selected phrase"
-                onClick={() => selection && speak(selection.text)}
-              >
-                <Volume2 size={20} />
-              </button>
+          {!mobileView && (
+            <div className="lookup-copy-fields">
+              <div className="selected-phrase">
+                <TranscriptCopy
+                  text={selection?.text ?? ""}
+                  pronunciation={pronunciation}
+                />
+                <button
+                  type="button"
+                  className="speaker"
+                  aria-label="Hear selected phrase"
+                  onClick={() => selection && speak(selection.text)}
+                >
+                  <Volume2 size={20} />
+                </button>
+              </div>
+              <details className="lookup-pronunciation-editor">
+                <summary>Edit pinyin</summary>
+                <textarea
+                  aria-label="Pinyin"
+                  value={pronunciation}
+                  onChange={(event) => setPronunciation(event.target.value)}
+                  maxLength={2000}
+                  rows={2}
+                />
+              </details>
             </div>
-            <details className="lookup-pronunciation-editor">
-              <summary>Edit pinyin</summary>
-              <textarea
-                aria-label="Pinyin"
-                value={pronunciation}
-                onChange={(event) => setPronunciation(event.target.value)}
-                maxLength={2000}
-                rows={2}
-              />
-            </details>
-          </div>
+          )}
           <label className="lookup-meaning-field">
             English meaning
             <textarea
@@ -2204,11 +2278,13 @@ export function Studio({
               maxLength={2000}
             />
           </label>
-          <VocabularyUsageEditor
-            value={usage}
-            onChange={setUsage}
-            disabled={lookupBusy || saving}
-          />
+          {!mobileView && (
+            <VocabularyUsageEditor
+              value={usage}
+              onChange={setUsage}
+              disabled={lookupBusy || saving}
+            />
+          )}
           {lookupBusy && (
             <p className="muted small">
               <LoaderCircle className="inline spin" size={14} /> Looking up your
@@ -2252,9 +2328,11 @@ export function Studio({
               Save phrase
             </Button>
           </div>
-          <p className="small muted lookup-footnote">
-            Review the meaning and pinyin before saving.
-          </p>
+          {!mobileView && (
+            <p className="small muted lookup-footnote">
+              Review the meaning and pinyin before saving.
+            </p>
+          )}
         </form>
       </LookupPanel>
       <Dialog

@@ -278,10 +278,41 @@
   margin-top: 12px;
 }
 .custom-reader-tabs {
+  flex-wrap: wrap;
   justify-content: flex-start;
   margin: 24px 0 18px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 12px;
+}
+.custom-gap {
+  display: inline-block;
+  width: 3em;
+  margin: 0 0.2em;
+  border-bottom: 2px solid currentColor;
+  vertical-align: baseline;
+}
+.custom-translation-label {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.custom-translation-label textarea {
+  width: 100%;
+  resize: vertical;
+  font-size: 18px;
+  line-height: 1.7;
+}
+.custom-scene .custom-translation-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.custom-answer.custom-translation-answer strong {
+  color: var(--foreground);
+}
+.custom-answer.custom-translation-answer[data-correct="true"] strong {
+  color: var(--primary);
 }
 .custom-reader-tabs button {
   background: transparent;

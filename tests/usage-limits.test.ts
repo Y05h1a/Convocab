@@ -89,6 +89,30 @@ it("allows one generated guest lesson per day without raising the shared generat
     ),
   ).toMatchObject({ limit: 1, remaining: 0, blocked: true });
 });
+it("limits translation checks separately for guests and accounts", async () => {
+  for (const [user, cap] of [
+    ["guest-test", 3],
+    ["user", 10],
+  ] as const) {
+    const results = await Promise.allSettled(
+      Array.from({ length: cap + 1 }, () =>
+        limited(user, "translation-checks", 999),
+      ),
+    );
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(cap);
+    expect(
+      (await usageStatus(user)).find(
+        (row) => row.action === "translation-checks",
+      ),
+    ).toMatchObject({ limit: cap, remaining: 0, blocked: true });
+  }
+  state.counts.set("shared:translation-checks:2026-11-06", 100);
+  await expect(
+    limited("new-user", "translation-checks", 999),
+  ).rejects.toMatchObject({ status: 429 });
+});
 it("cannot bypass the shared cap with a larger caller limit", async () => {
   // An exhausted shared budget never admits a provider call, regardless of caller limit.
   state.counts.set("shared:uploads:2026-11-06", 20);

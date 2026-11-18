@@ -97,7 +97,3 @@ export type CustomLessonPage = {
   items: CustomLessonSummary[];
   nextCursor: string | null;
 };
-// Exercises are derived from the persisted scene; checking/restarting never needs AI.
-export function clozeLine(text: string, word: string) {
-  return text.split(word).join("＿＿＿");
-}

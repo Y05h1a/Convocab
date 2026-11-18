@@ -10,10 +10,11 @@ import {
   RefreshCw,
   Search,
   Sparkles,
+  Volume2,
+  Square,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import {
-  clozeLine,
   defaultLessonOptions,
   type LessonOptions,
   type CustomLesson,
@@ -26,6 +27,9 @@ import { Dialog } from "./ui/dialog";
 import { VocabularyUsageTags } from "./vocabulary-usage";
 import { usageText } from "@/lib/vocabulary-labels";
 import { useChinese } from "./chinese-script";
+import { gapParts } from "@/lib/lesson-exercises";
+import { useLessonGapAudio } from "./lesson-gap-audio";
+import { LessonTranslation } from "./lesson-translation";
 
 const errorMessage = (error: unknown) =>
   error instanceof Error
@@ -326,7 +330,8 @@ export function CustomLessons({
                   <h2>No saved lessons yet</h2>
                   <p>
                     Choose 5–10 saved entries. Get a short scene, pronunciation,
-                    translations, and fill-in-the-blank practice.
+                    translations, fill-in-the-blank practice, and
+                    English-to-Mandarin writing.
                   </p>
                   <Button disabled={!canGenerate} onClick={openPicker}>
                     Choose vocabulary
@@ -612,9 +617,11 @@ export function CustomLessons({
   );
 }
 
-function LessonReader({ lesson }: { lesson: CustomLesson }) {
+export function LessonReader({ lesson }: { lesson: CustomLesson }) {
   const chinese = useChinese();
-  const [tab, setTab] = useState<"read" | "practice">("read");
+  const [tab, setTab] = useState<"read" | "practice" | "translate">("read");
+  const gapAudio = useLessonGapAudio(tab);
+  const [gapPinyin, setGapPinyin] = useState(false);
   const [translations, setTranslations] = useState(true);
   const [pronunciation, setPronunciation] = useState(true);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -668,6 +675,15 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
         >
           Fill the gaps
         </button>
+        <button
+          aria-pressed={tab === "translate"}
+          onClick={() => setTab("translate")}
+        >
+          Translate into Mandarin
+        </button>
+      </div>
+      <div hidden={tab !== "translate"}>
+        <LessonTranslation lesson={lesson} />
       </div>
       {tab === "read" ? (
         <>
@@ -725,12 +741,28 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
             ))}
           </details>
         </>
-      ) : (
+      ) : tab === "translate" ? null : (
         <>
+          <div className="custom-reader-options">
+            <label>
+              <input
+                type="checkbox"
+                checked={gapPinyin}
+                onChange={(event) => setGapPinyin(event.target.checked)}
+              />
+              Show pinyin
+            </label>
+          </div>
           <p className="custom-practice-intro">
             Choose the saved expression that completes each line. Check your
-            answers when you’re ready.
+            answers when you’re ready. Listen to each sentence with a quiet tone
+            in place of the missing expression.
           </p>
+          {gapAudio.error && (
+            <p className="inline-error" role="alert">
+              {gapAudio.error}
+            </p>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -742,11 +774,59 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
                 const word = lesson.words.find(
                   (word) => word.id === line.wordId,
                 )!;
+                const parts = gapParts(line.text, word.text);
                 return (
                   <li key={line.wordId}>
+                    {gapPinyin && (
+                      <p className="custom-line-pinyin">
+                        {parts.map((part, partIndex) => (
+                          <span key={partIndex}>
+                            {partIndex > 0 && (
+                              <span
+                                className="custom-gap"
+                                role="img"
+                                aria-label="blank"
+                              />
+                            )}{" "}
+                            {part.pinyin}{" "}
+                          </span>
+                        ))}
+                      </p>
+                    )}
                     <p className="custom-line-text" lang={chinese.lang}>
-                      {chinese.text(clozeLine(line.text, word.text))}
+                      {parts.map((part, partIndex) => (
+                        <span key={partIndex}>
+                          {partIndex > 0 && (
+                            <span
+                              className="custom-gap"
+                              role="img"
+                              aria-label="blank"
+                            />
+                          )}
+                          {chinese.text(part.text)}
+                        </span>
+                      ))}
                     </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      aria-label={`${gapAudio.playing === line.wordId ? "Stop" : "Listen to"} sentence ${index + 1}`}
+                      onClick={() =>
+                        void gapAudio.play(
+                          line.wordId,
+                          parts.map((part) => part.text),
+                        )
+                      }
+                    >
+                      {gapAudio.playing === line.wordId ? (
+                        <Square size={16} />
+                      ) : (
+                        <Volume2 size={16} />
+                      )}
+                      {gapAudio.playing === line.wordId
+                        ? "Stop audio"
+                        : "Listen"}
+                    </Button>
                     <select
                       aria-label={`Answer for line ${index + 1}`}
                       value={answers[line.wordId] || ""}
@@ -777,7 +857,7 @@ function LessonReader({ lesson }: { lesson: CustomLesson }) {
                             : "Review this one"}
                           : {chinese.text(word.text)}
                         </strong>
-                        <p>{line.pinyin}</p>
+                        {gapPinyin && <p>{line.pinyin}</p>}
                         <p>{line.meaning}</p>
                       </div>
                     )}

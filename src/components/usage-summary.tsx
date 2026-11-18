@@ -5,6 +5,7 @@ const displayRows = [
   { action: "uploads", icon: AudioLines },
   { action: "youtube-imports", icon: Captions },
   { action: "custom-lessons", icon: Sparkles },
+  { action: "translation-checks", icon: Languages },
 ] as const;
 export function UsageSummary() {
   return (

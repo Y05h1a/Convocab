@@ -1,0 +1,156 @@
+import { test, expect, type Page } from "@playwright/test";
+import { sample } from "../../src/lib/sample";
+import { openFixture } from "./fixtures";
+
+async function videoFixture(page: Page) {
+  await page.addInitScript(`
+    window.__seeks = [];
+    window.__videoTime = 0;
+    window.YT = { Player: class {
+      constructor(element, options) {
+        this.frame = document.createElement('iframe');
+        this.frame.srcdoc = '<body style="margin:0;background:#171b24;color:#fff;display:grid;place-content:center;height:100vh;text-align:center;font-family:system-ui"><div style="font-size:36px">▶</div><p>A conversation at the tea shop</p><small style="color:#aeb7c7">Video placeholder · UI preview</small></body>';
+        element.replaceWith(this.frame);
+        setTimeout(() => options.events.onReady(), 0);
+      }
+      getIframe() { return this.frame; }
+      getCurrentTime() { return window.__videoTime; }
+      seekTo(time) { window.__seeks.push(time); window.__videoTime = time; }
+      pauseVideo() {}
+      destroy() { this.frame.remove(); }
+    }};
+  `);
+  await page.goto("/learn");
+  await openFixture(page, {
+    ...sample,
+    source: "youtube",
+    youtubeId: "abcdefghijk",
+  });
+  await expect(page.getByTitle("YouTube lesson video")).toBeVisible();
+}
+
+test("desktop line clicks seek, while selection and lookup buttons do not", async ({
+  page,
+}) => {
+  await videoFixture(page);
+  const line = page.locator(".transcript-line").nth(1);
+  await line.click({ position: { x: 110, y: 12 } });
+  expect(await page.evaluate("window.__seeks")).toEqual([5]);
+  await page
+    .getByRole("button", { name: "Look up line 3", exact: true })
+    .click();
+  expect(await page.evaluate("window.__seeks")).toEqual([5]);
+  await page.getByRole("button", { name: "Close lookup" }).click();
+  await line.locator(".segment-text").evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+  });
+  await line.dispatchEvent("click");
+  expect(await page.evaluate("window.__seeks")).toEqual([5]);
+});
+
+test.describe("touch gestures", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("taps seek, vertical swipes scroll over words without seeking, and words translate", async ({
+    page,
+  }) => {
+    await videoFixture(page);
+    await page.getByRole("button", { name: "Enter mobile view" }).click();
+    const line = page.locator(".mobile-transcript-line").nth(1);
+    const box = (await line.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width - 3, box.y + 10);
+    expect(await page.evaluate("window.__seeks")).toEqual([5]);
+    await page.getByRole("button", { name: "Seek to 0:10", exact: true }).tap();
+    expect(await page.evaluate("window.__seeks")).toEqual([5, 10]);
+    const token = page
+      .locator(".mobile-transcript-line")
+      .nth(2)
+      .locator("[data-token]")
+      .first();
+    const start = (await token.boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: start.x + 5, y: start.y + 10 }],
+    });
+    for (let i = 1; i <= 6; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: start.x + 5, y: start.y + 10 - i * 22 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await expect
+      .poll(() =>
+        page.locator(".mobile-transcript").evaluate((el) => el.scrollTop),
+      )
+      .toBeGreaterThan(0);
+    expect(await page.evaluate("window.__seeks")).toEqual([5, 10]);
+    await expect(page.getByRole("dialog", { name: "Save phrase" })).toHaveCount(
+      0,
+    );
+    await page.locator(".mobile-transcript").evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await page.screenshot({ path: "tmp/mobile-view-preview.png" });
+    await page.locator("[data-token]").first().tap();
+    await expect(
+      page.getByRole("textbox", { name: "English meaning" }),
+    ).toHaveValue("Hello");
+    expect(await page.evaluate("window.__seeks")).toEqual([5, 10]);
+    await page.screenshot({ path: "tmp/mobile-translation-preview.png" });
+  });
+});
+
+test("clicking an audio transcript line seeks the recording", async ({
+  page,
+}) => {
+  const wav = Buffer.alloc(44 + 8000 * 30 * 2);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  await page.route("**/api/media/audio-fixture", (route) => {
+    const range = route.request().headers().range;
+    const match = range?.match(/bytes=(\d+)-(\d*)/);
+    const start = match ? Number(match[1]) : 0;
+    const end = match?.[2] ? Number(match[2]) : wav.length - 1;
+    return route.fulfill({
+      status: match ? 206 : 200,
+      contentType: "audio/wav",
+      headers: {
+        "Accept-Ranges": "bytes",
+        ...(match
+          ? { "Content-Range": `bytes ${start}-${end}/${wav.length}` }
+          : {}),
+      },
+      body: wav.subarray(start, end + 1),
+    });
+  });
+  await page.goto("/learn");
+  await openFixture(page, { ...sample, id: "audio-fixture" });
+  const audio = page.locator("audio");
+  await expect
+    .poll(() => audio.evaluate((el) => (el as HTMLAudioElement).readyState))
+    .toBeGreaterThan(2);
+  await page
+    .locator(".transcript-line")
+    .nth(2)
+    .click({ position: { x: 110, y: 12 } });
+  await expect
+    .poll(() => audio.evaluate((el) => (el as HTMLAudioElement).currentTime))
+    .toBe(10);
+});
