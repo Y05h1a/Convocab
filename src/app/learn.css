@@ -1365,3 +1365,37 @@
     display: inline;
   }
 }
+
+.mobile-transcript-toolbar {
+  justify-content: space-between;
+  gap: 10px;
+}
+.mobile-current-line {
+  margin-right: auto;
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mobile-current-line:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.mobile-transcript-toolbar label {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .mobile-transcript-toolbar {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .mobile-transcript-toolbar label {
+    gap: 4px;
+    font-size: 11px;
+  }
+}

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { sample } from "../../src/lib/sample";
 import { openFixture } from "./fixtures";
 
-async function videoFixture(page: Page) {
+async function videoFixture(page: Page, id = "sample") {
   await page.addInitScript(`
     window.__seeks = [];
     window.__videoTime = 0;
@@ -15,7 +15,7 @@ async function videoFixture(page: Page) {
       }
       getIframe() { return this.frame; }
       getCurrentTime() { return window.__videoTime; }
-      seekTo(time) { window.__seeks.push(time); window.__videoTime = time; }
+      seekTo(time) { window.__seeks.push(time); clearTimeout(window.__seekTimer); if (window.__seekDelay) window.__seekTimer = setTimeout(() => { window.__videoTime = time; }, window.__seekDelay); else window.__videoTime = time; }
       pauseVideo() {}
       destroy() { this.frame.remove(); }
     }};
@@ -23,6 +23,7 @@ async function videoFixture(page: Page) {
   await page.goto("/learn");
   await openFixture(page, {
     ...sample,
+    id,
     source: "youtube",
     youtubeId: "abcdefghijk",
   });
@@ -261,5 +262,82 @@ test.describe("mobile typography and viewport", () => {
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
     }
+  });
+});
+
+test.describe("following playback", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("centers current lines, supports one-time jumps, and rejects stale seek highlights", async ({
+    page,
+  }) => {
+    await videoFixture(page, "video-sync");
+    await page.getByRole("button", { name: "Enter mobile view" }).click();
+    const follow = page.getByRole("checkbox", {
+      name: "Follow audio",
+      exact: true,
+    });
+    await expect(follow).toBeChecked();
+    const root = page.locator(".mobile-transcript");
+    const centered = () =>
+      root.evaluate((el) => {
+        const row = el.querySelector<HTMLElement>(".is-current")!;
+        const r = row.getBoundingClientRect(),
+          v = el.getBoundingClientRect();
+        return Math.abs(r.top + r.height / 2 - v.top - v.height / 2);
+      });
+    await expect.poll(centered).toBeLessThan(2);
+    await page.evaluate("window.__videoTime = 15");
+    await expect(root.locator(".is-current")).toHaveAttribute(
+      "data-index",
+      "3",
+    );
+    await expect.poll(centered).toBeLessThan(2);
+    await follow.uncheck();
+    await root.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await page
+      .getByRole("button", { name: "Current line", exact: true })
+      .click();
+    await expect.poll(centered).toBeLessThan(2);
+    await expect(follow).not.toBeChecked();
+    const top = await root.evaluate((el) => el.scrollTop);
+    await page.evaluate("window.__videoTime = 20");
+    await expect(root.locator(".is-current")).toHaveAttribute(
+      "data-index",
+      "4",
+    );
+    expect(await root.evaluate((el) => el.scrollTop)).toBe(top);
+    await follow.check();
+    await expect.poll(centered).toBeLessThan(2);
+    await page.evaluate("window.__seekDelay = 1400");
+    await page.getByRole("button", { name: "Seek to 0:05", exact: true }).tap();
+    await expect(root.locator(".is-current")).toHaveAttribute(
+      "data-index",
+      "1",
+    );
+    await root.evaluate((el) => {
+      (window as any).__highlights = [];
+      const observer = new MutationObserver(() =>
+        (window as any).__highlights.push(
+          el.querySelector(".is-current")?.getAttribute("data-index"),
+        ),
+      );
+      observer.observe(el, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    });
+    await page.waitForTimeout(900);
+    expect(await page.evaluate("window.__videoTime")).toBe(20);
+    await expect(root.locator(".is-current")).toHaveAttribute(
+      "data-index",
+      "1",
+    );
+    expect(await page.evaluate("window.__highlights")).not.toContain("4");
+    await expect.poll(() => page.evaluate("window.__videoTime")).toBe(5);
+    await expect.poll(centered).toBeLessThan(2);
+    await page.screenshot({ path: "tmp/mobile-follow-audio.png" });
   });
 });

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SeekableTranscriptLine } from "./seekable-transcript-line";
 import { selectionPinyin } from "@/lib/pronunciation";
 import { timestamp } from "@/lib/utils";
@@ -16,10 +16,14 @@ export function MobileTranscript({
   active,
   showPinyin,
   onShowPinyin,
+  follow,
+  onFollow,
 }: {
   segments: Segment[];
   onSeek: (time: number) => void;
   active: number;
+  follow: boolean;
+  onFollow: (enabled: boolean) => void;
   showPinyin: boolean;
   onShowPinyin: (show: boolean) => void;
   onSelect: (
@@ -132,6 +136,38 @@ export function MobileTranscript({
     );
     return grouped;
   }, [segments, tokens]);
+  function centerCurrent() {
+    const viewport = root.current;
+    const line = viewport?.querySelector<HTMLElement>(
+      `[data-index="${active}"]`,
+    );
+    if (!viewport || !line) return;
+    const top =
+      line.getBoundingClientRect().top -
+      viewport.getBoundingClientRect().top +
+      viewport.scrollTop;
+    viewport.scrollTo({
+      top: top + line.offsetHeight / 2 - viewport.clientHeight / 2,
+      behavior: "instant",
+    });
+  }
+  useLayoutEffect(() => {
+    const viewport = root.current;
+    if (!viewport) return;
+    const rows = viewport.querySelectorAll<HTMLElement>(
+      ".mobile-transcript-line",
+    );
+    const layout = () => {
+      // Allow even the first and final caption to sit in the viewport's center.
+      viewport.style.paddingTop = `${Math.max(0, (viewport.clientHeight - (rows[0]?.offsetHeight || 0)) / 2)}px`;
+      viewport.style.paddingBottom = `${Math.max(0, (viewport.clientHeight - (rows[rows.length - 1]?.offsetHeight || 0)) / 2)}px`;
+      if (follow) centerCurrent();
+    };
+    layout();
+    const observer = new ResizeObserver(layout);
+    observer.observe(viewport, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [active, follow, fontSize, showPinyin, segments]);
   function finish(start: number, end: number) {
     const first = Math.min(start, end),
       last = Math.max(start, end);
@@ -171,6 +207,28 @@ export function MobileTranscript({
   return (
     <div className="mobile-transcript-shell">
       <div className="mobile-transcript-toolbar">
+        <button
+          type="button"
+          className="mobile-current-line"
+          disabled={active < 0}
+          onClick={() => {
+            onDismiss();
+            centerCurrent();
+          }}
+        >
+          Current line
+        </button>
+        <label>
+          <input
+            type="checkbox"
+            checked={follow}
+            onChange={(event) => {
+              onDismiss();
+              onFollow(event.target.checked);
+            }}
+          />{" "}
+          Follow audio
+        </label>
         <label>
           <input
             type="checkbox"
@@ -191,6 +249,8 @@ export function MobileTranscript({
             event.stopPropagation();
           }
         }}
+        onWheel={() => onFollow(false)}
+        onTouchMove={() => onFollow(false)}
         onContextMenu={(e) => e.preventDefault()}
         onScroll={() => {
           onDismiss();

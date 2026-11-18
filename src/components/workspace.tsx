@@ -1,4 +1,5 @@
 "use client";
+import { createPlaybackSeekGuard } from "@/lib/playback-seek";
 import { transcriptPinyin, selectionPinyin } from "@/lib/pronunciation";
 import { StudioWordBank } from "./studio-word-bank";
 import { DemoUsage, useDemoUsage } from "./demo-usage";
@@ -166,6 +167,13 @@ export function Studio({
   const [bankName, setBankName] = useState("");
   const [creatingBank, setCreatingBank] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const seekGuard = useRef(createPlaybackSeekGuard());
+  useEffect(() => {
+    seekGuard.current.reset();
+  }, [lesson.id]);
+  function receiveTime(time: number) {
+    if (seekGuard.current.accept(time)) setSeconds(time);
+  }
   const [speed, setSpeed] = useState("1");
   const [showPinyin, setShowPinyin] = useState(true);
   const [follow, setFollow] = useState(true);
@@ -485,6 +493,7 @@ export function Studio({
     }
   }
   function seek(time: number) {
+    seekGuard.current.seek(time);
     if (lesson.source === "youtube") {
       youtube.current?.seek(time);
       setSeconds(time);
@@ -1319,7 +1328,7 @@ export function Studio({
                           className="mobile-view-entry button button-primary"
                           onClick={() => {
                             closeLookup();
-                            setFollow(false);
+                            setFollow(true);
                             setMobileView(true);
                           }}
                         >
@@ -1448,7 +1457,7 @@ export function Studio({
                               key={lesson.id}
                               ref={youtube}
                               videoId={lesson.youtubeId}
-                              onTime={setSeconds}
+                              onTime={receiveTime}
                             />
                           ) : lesson.id !== "sample" ? (
                             <AudioVisualizer key={lesson.id} audioRef={audio} />
@@ -1501,7 +1510,7 @@ export function Studio({
                                       Number(speed);
                                   }}
                                   onTimeUpdate={(event) =>
-                                    setSeconds(event.currentTarget.currentTime)
+                                    receiveTime(event.currentTarget.currentTime)
                                   }
                                   onError={() =>
                                     setNotice(
@@ -1607,6 +1616,8 @@ export function Studio({
                               active={active}
                               showPinyin={showPinyin}
                               onShowPinyin={setShowPinyin}
+                              follow={follow}
+                              onFollow={setFollow}
                               onDismiss={closeLookup}
                               onSelect={(text, segment, anchor, offset) =>
                                 void lookup(text, segment, anchor, offset)
