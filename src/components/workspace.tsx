@@ -2112,7 +2112,7 @@ export function Studio({
                 </div>
               )}
             </div>
-            <footer className="page-footer">
+            {view !== "social" && <footer className="page-footer">
               <div className="footer-brand-row">
                 <span>
                   convocab<span className="brand-dot">.</span>
@@ -2139,7 +2139,7 @@ export function Studio({
               <span className="mobile-workspace-mode">
                 {cloud ? "Cloud workspace" : "Local demo"}
               </span>
-            </footer>
+            </footer>}
           </div>
         )}
       </main>

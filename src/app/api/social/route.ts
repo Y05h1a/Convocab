@@ -191,6 +191,20 @@ export const POST = (request: Request) =>
         contactId: peer.id,
         status: link[input.kind]!.status,
       });
+    } else if (input.action === "open-chat") {
+      const result = await relations.updateOne(
+        {
+          _id: relationId(userId, input.recipient),
+          participants: userId,
+          "friend.status": "accepted",
+        },
+        { $set: { chat: { from: userId, status: "accepted" } } },
+      );
+      if (!result.matchedCount)
+        throw new HttpError(
+          403,
+          "Accept a friend request before opening a chat directly.",
+        );
     } else if (input.action === "respond") {
       const result = await relations.updateOne(
         {

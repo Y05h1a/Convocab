@@ -10,7 +10,7 @@ test("Word Bank keeps the composer anchored and fillers separate from search on 
     await page.setViewportSize(viewport);
     await page.goto("/preview/social");
     await expect(page.locator(".demo-strip")).toBeVisible();
-    await expect(page.locator(".page-footer")).toBeVisible();
+    await expect(page.locator(".page-footer")).toHaveCount(0);
     await page
       .getByRole("button", { name: "Save to word bank", exact: true })
       .click();
@@ -18,7 +18,7 @@ test("Word Bank keeps the composer anchored and fillers separate from search on 
     const send = page.getByRole("button", { name: "Send", exact: true });
     const before = await message.boundingBox();
     const sendBefore = await send.boundingBox();
-    await page.getByRole("button", { name: "Word Bank", exact: true }).click();
+    await page.getByRole("button", { name: "Word bank", exact: true }).click();
     const search = page.getByRole("textbox", { name: "Search saved words" });
     await search.fill("oolong");
     await page
@@ -33,7 +33,7 @@ test("Word Bank keeps the composer anchored and fillers separate from search on 
     expect((await message.boundingBox())?.y).toBe(before?.y);
     expect((await send.boundingBox())?.y).toBe(sendBefore?.y);
     await expect(send).toBeInViewport();
-    await expect(page.locator(".page-footer")).toBeInViewport();
+    await expect(page.locator(".page-footer")).toHaveCount(0);
     expect(
       await page
         .locator(".page-content")
@@ -43,7 +43,7 @@ test("Word Bank keeps the composer anchored and fillers separate from search on 
     ).toBe(true);
     await page.locator(".demo-allowance summary").click();
     await expect(send).toBeInViewport();
-    await expect(page.locator(".page-footer")).toBeInViewport();
+    await expect(page.locator(".page-footer")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollHeight <= innerHeight,
@@ -98,7 +98,7 @@ test("word bank mode builds distinct messages, saves cards, and handles consent 
   await expect(
     page.getByRole("button", { name: "Saved to word bank" }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Word Bank", exact: true }).click();
+  await page.getByRole("button", { name: "Word bank", exact: true }).click();
   await expect(
     page.getByRole("textbox", { name: "Message", exact: true }),
   ).toHaveAttribute("readonly", "");
@@ -129,12 +129,17 @@ test("word bank mode builds distinct messages, saves cards, and handles consent 
     page.getByRole("complementary", { name: "Friends" }),
   ).toContainText("Alex Rivera");
   await expect(page.locator(".social-contact")).toHaveCount(1);
-  const chatRequest = page
-    .locator(".social-request")
-    .filter({ hasText: "Chat request" });
-  await chatRequest
-    .getByRole("button", { name: "Accept", exact: true })
+  await page
+    .getByRole("complementary", { name: "Friends" })
+    .getByRole("button", { name: "Open chat", exact: true })
     .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Social", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Friends", exact: true }),
+  ).toBeVisible();
   await expect(page.locator(".social-chat-header")).toContainText(
     "Alex Rivera",
   );

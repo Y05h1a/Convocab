@@ -175,6 +175,33 @@ export function Social({
     setRequestKind(kind);
     setError("");
   }
+  async function openFriendChat(peer: SocialState["friends"][number]) {
+    if (!data) return;
+    if (data.contacts.some((contact) => contact.id === peer.id)) {
+      chooseChat(peer.id);
+      return;
+    }
+    await run(async () => {
+      if (preview) {
+        setData((current) =>
+          current
+            ? {
+                ...current,
+                contacts: [...current.contacts, peer],
+                requests: current.requests.filter(
+                  (request) =>
+                    request.peer.id !== peer.id || request.kind !== "chat",
+                ),
+              }
+            : current,
+        );
+      } else {
+        await api("social", { action: "open-chat", recipient: peer.id });
+        setData(await api<SocialState>("social"));
+      }
+      chooseChat(peer.id);
+    });
+  }
   async function send() {
     if (!data || !canSend || lock.current) return;
     await run(async () => {
@@ -383,12 +410,6 @@ export function Social({
   if (!cloud && !preview) return <p>Sign in to use Social.</p>;
   return (
     <section className="social-section" aria-label="Social">
-      <div className="social-heading">
-        <h1>Social</h1>
-        <Button onClick={() => openRequest("chat")} disabled={busy}>
-          <Plus size={16} /> New chat
-        </Button>
-      </div>
       {error && !requestKind && (
         <p role="alert" className="social-error">
           {error}
@@ -403,6 +424,13 @@ export function Social({
             <div className="social-panel-title">
               <h2>Chats</h2>
             </div>
+            <Button
+              className="social-new-chat"
+              onClick={() => openRequest("chat")}
+              disabled={busy}
+            >
+              <Plus size={16} /> New chat
+            </Button>
             {!data.contacts.length && (
               <p className="social-empty">No accepted chats yet.</p>
             )}
@@ -560,7 +588,7 @@ export function Social({
                       }
                     >
                       <BookOpen size={16} />
-                      {mode === "manual" ? "Word Bank" : "Back to typing"}
+                      {mode === "manual" ? "Word bank" : "Back to typing"}
                     </Button>
                     {mode === "manual" && (
                       <Button
@@ -714,7 +742,7 @@ export function Social({
           </div>
           <aside className="social-friends" aria-label="Friends">
             <div className="social-panel-title">
-              <h2>Friends ({data.friends.length})</h2>
+              <h2>Friends</h2>
               <button
                 aria-label="Add friend"
                 className="social-add-friend"
@@ -730,23 +758,13 @@ export function Social({
             {data.friends.map((f) => (
               <div className="social-friend" key={f.id}>
                 <strong>{f.name}</strong>
-                {data.contacts.some((c) => c.id === f.id) ? (
-                  <Button
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => chooseChat(f.id)}
-                  >
-                    Open chat
-                  </Button>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => openRequest("chat")}
-                  >
-                    Request chat
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => void openFriendChat(f)}
+                >
+                  Open chat
+                </Button>
               </div>
             ))}
           </aside>

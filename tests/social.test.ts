@@ -234,6 +234,27 @@ it("supports exact username and verified email, without returning the email", as
     limit: 100,
   });
 });
+it("opens an empty chat directly only for accepted friends", async () => {
+  const open = () => post({ action: "open-chat", recipient: "b" });
+  expect((await open()).status).toBe(403);
+  await connect("friend");
+  expect((await open()).status).toBe(403);
+  as("b");
+  await respond(true, "friend");
+  as("outsider");
+  expect((await open()).status).toBe(403);
+  as("a");
+  expect((await open()).status).toBe(200);
+  expect((await open()).status).toBe(200);
+  const state = await (await GET()).json();
+  expect(state.contacts.map((peer: { id: string }) => peer.id)).toEqual(["b"]);
+  expect(state.messages).toEqual([]);
+  expect((await send()).status).toBe(200);
+  as("b");
+  expect(
+    (await post({ action: "send", recipient: "a", text: "Hi" })).status,
+  ).toBe(200);
+});
 it("rejects missing, partial, unverified, and self matches", async () => {
   for (const user of [
     null,

@@ -1,12 +1,12 @@
 # Social: consent and vocabulary composer draft
 
-Social is available to signed-in users. Guests who select its navigation tab go to sign-in; the normal workspace does not load sample conversations. `/preview/social` is a development-only design fixture with clearly labelled sample chats and requests, not a guest feature or hosted route.
+Social is available to signed-in users. Guests who select its navigation tab go to sign-in; the normal workspace does not load sample conversations. `/preview/social` is a development-only design fixture using sample chats and requests inside the real workspace shell, not a guest feature or hosted route.
 
 ## Chats and friends
 
-A username or full verified email creates a request. The sender has consented by requesting; only the recipient can accept or decline. Pending, declined, duplicate, or crossed requests never authorize sending. Chat and friend approvals are independent: accepting friendship adds both people to their Friends lists, while accepting a chat opens messaging. Friends appear on the right at desktop widths and below the conversation on smaller screens.
+A username or full verified email creates a request. The sender has consented by requesting; only the recipient can accept or decline. Pending, declined, duplicate, or crossed requests never authorize sending. Accepting friendship adds both people to their Friends lists and allows either friend to open a chat directly. The Open chat action verifies accepted friendship on the server and creates an accepted chat without another username lookup or request. Non-friends still need an accepted chat request. Friends appear on the right at desktop widths and below the conversation on smaller screens.
 
-One `socialRelations` document per unordered pair holds separate `chat` and `friend` consent states. The server checks accepted chat consent for every send. Earlier Social previews used unilateral `contacts` lists; these no longer count as permission. Old messages remain stored, but both people must establish an accepted chat request before continuing. Declined requests cannot be repeatedly resent in this initial version. Blocking, removal, cancellation, and request reopening can be designed separately.
+One `socialRelations` document per unordered pair holds separate `chat` and `friend` consent states. The server checks accepted chat consent for every send. Earlier Social previews used unilateral `contacts` lists; these no longer count as permission. Old messages remain stored, but both people must establish accepted chat consent or accepted friendship before continuing. Declined requests cannot be repeatedly resent in this initial version. Blocking, removal, cancellation, and request reopening can be designed separately.
 
 ## Two message modes
 
@@ -30,3 +30,5 @@ Before investing in a larger picker, test a few real conversations and measure t
 Messages use the user’s keyboard language, including native Mandarin input methods. There is no built-in pinyin converter. English/pinyin search remains available in Word Bank.
 
 The desktop chat uses a viewport-sized frame. Opening Word Bank reduces the scrollable message area while keeping the message textbox and Send button anchored. Filler buttons have their own row and never modify the search query.
+
+Chats and Friends use separate floating panels; New chat sits in Chats. Social has no page heading or workspace footer. The Word bank button uses sentence case.

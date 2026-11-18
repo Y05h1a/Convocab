@@ -74,6 +74,10 @@ export type SocialState = {
 };
 export const socialAction = z.discriminatedUnion("action", [
   z.object({
+    action: z.literal("open-chat"),
+    recipient: z.string().min(1).max(100),
+  }),
+  z.object({
     action: z.literal("profile"),
     name: z.string().trim().min(1).max(40),
   }),
