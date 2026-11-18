@@ -35,7 +35,12 @@ export async function checkLessonTranslations(
     wordId: line.wordId,
     english: line.meaning,
     sample: line.text,
-    vocabulary: lesson.words.find((word) => word.id === line.wordId),
+    vocabulary: (() => {
+      const word = lesson.words.find((word) => word.id === line.wordId);
+      return line.expression && word
+        ? { ...word, text: line.expression }
+        : word;
+    })(),
     answer: answers.find((answer) => answer.wordId === line.wordId)!.text,
   }));
   const results: TranslationCheckResult["results"] = [];

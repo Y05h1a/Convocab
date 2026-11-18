@@ -219,7 +219,11 @@ describe("saved custom lessons", () => {
       includeSourceContext: true,
     };
     const first = await createCustomLesson("user-a", { ...input, options });
-    expect(first.options).toEqual({ ...options, situation: "Ordering lunch" });
+    expect(first.options).toEqual({
+      ...options,
+      region: "match-vocabulary",
+      situation: "Ordering lunch",
+    });
     expect(first.words[0].sourceContext).toHaveLength(240);
     expect(first.words[0].registers).toEqual(["casual"]);
     expect(mocks.generate).toHaveBeenCalledWith(first.words, first.options);

@@ -9,7 +9,7 @@ const words = ["茶", "咖啡", "牛奶", "糖", "水"].map((text, i) => ({
 }));
 const content = {
   title: "Tea time",
-  introduction: "Practise ordering drinks.",
+  introduction: "Practice ordering drinks.",
   lines: words.map((word) => ({
     wordId: word.id,
     text: `我想喝${word.text}。`,
@@ -31,10 +31,66 @@ const response = (body: unknown, finishReason = "STOP") =>
       { finishReason, content: { parts: [{ text: JSON.stringify(body) }] } },
     ],
   });
+it.each(["taiwan", "mainland", "hong-kong", "singapore", "malaysia"] as const)(
+  "adapts vocabulary for %s in one request without mutating saved entries",
+  async (region) => {
+    const vocabulary = words.map((word, index) =>
+      index === 0 ? { ...word, text: "出租車", meaning: "taxi" } : { ...word },
+    );
+    const adapted = {
+      ...content,
+      lines: content.lines.map((line, index) =>
+        index === 0
+          ? { ...line, expression: "計程車", text: "我想叫計程車。" }
+          : line,
+      ),
+    };
+    const fetchMock = vi.fn().mockResolvedValue(response(adapted));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await generateCustomContent(vocabulary, {
+      ...defaultLessonOptions,
+      region,
+    });
+    expect(result.lines[0].expression).toBe("計程車");
+    expect(vocabulary[0].text).toBe("出租車");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.parse(
+        JSON.parse(fetchMock.mock.calls[0][1].body).contents[0].parts[0].text,
+      ).lessonOptions.region,
+    ).toBe(region);
+  },
+);
+it("rejects changed expressions with the default region", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        response({
+          ...content,
+          lines: content.lines.map((line, index) =>
+            index === 0
+              ? { ...line, expression: "茗", text: "我想喝茗。" }
+              : line,
+          ),
+        }),
+      ),
+  );
+  await expect(generateCustomContent(words)).rejects.toMatchObject({
+    status: 502,
+  });
+});
 it("requests one bounded, structured scene and validates each selected entry", async () => {
   const fetchMock = vi.fn().mockResolvedValue(response(content));
   vi.stubGlobal("fetch", fetchMock);
-  expect(await generateCustomContent(words)).toEqual(content);
+  expect(await generateCustomContent(words)).toEqual({
+    ...content,
+    lines: content.lines.map((line, index) => ({
+      ...line,
+      expression: words[index].text,
+    })),
+  });
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const body = JSON.parse(fetchMock.mock.calls[0][1].body);
   expect(JSON.parse(body.contents[0].parts[0].text)).toEqual({

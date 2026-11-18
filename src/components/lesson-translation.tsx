@@ -10,31 +10,54 @@ import {
 import { useChinese } from "./chinese-script";
 import { Button } from "./ui/button";
 
-export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
+export type LessonAnswerChecker = (
+  answers: { wordId: string; text: string }[],
+) => Promise<TranslationCheckResult>;
+export function LessonTranslation({
+  lesson,
+  checkAnswers,
+}: {
+  lesson: CustomLesson;
+  checkAnswers?: LessonAnswerChecker;
+}) {
   const chinese = useChinese();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [result, setResult] = useState<TranslationCheckResult | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const [error, setError] = useState("");
+  const [index, setIndex] = useState(0);
   const checked = result !== null;
   const lines = lesson.content!.lines;
   async function check() {
-    if (pending.current) return;
+    if (
+      pending.current ||
+      checked ||
+      index !== lines.length - 1 ||
+      lines.some((line) => !answers[line.wordId]?.trim())
+    )
+      return;
     pending.current = true;
     setBusy(true);
     setError("");
     try {
       const response = translationCheckResult.parse(
-        await api<TranslationCheckResult>(
-          `custom-lessons/${encodeURIComponent(lesson.id)}/check`,
-          {
-            answers: lines.map((line) => ({
-              wordId: line.wordId,
-              text: answers[line.wordId] || "",
-            })),
-          },
-        ),
+        checkAnswers
+          ? await checkAnswers(
+              lines.map((line) => ({
+                wordId: line.wordId,
+                text: answers[line.wordId] || "",
+              })),
+            )
+          : await api<TranslationCheckResult>(
+              `custom-lessons/${encodeURIComponent(lesson.id)}/check`,
+              {
+                answers: lines.map((line) => ({
+                  wordId: line.wordId,
+                  text: answers[line.wordId] || "",
+                })),
+              },
+            ),
       );
       if (
         response.results.length !== lines.length ||
@@ -46,6 +69,7 @@ export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
       )
         throw new Error("The check was incomplete. Please try again.");
       setResult(response);
+      setIndex(0);
     } catch (error) {
       setError(
         error instanceof Error
@@ -66,12 +90,12 @@ export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
     >
       <p className="custom-practice-intro">
         Translate each English sentence into Mandarin using the suggested
-        vocabulary. Traditional and Simplified Chinese are both accepted. Check
-        your answers when you’re ready. Valid alternative translations are
-        accepted.
+        vocabulary. Traditional and Simplified Chinese are both accepted. Move
+        through the sentences, then check all answers together at the end. Valid
+        alternative translations are accepted.
       </p>
       <ol className="custom-scene">
-        {lines.map((line, index) => {
+        {lines.slice(index, index + 1).map((line) => {
           const word = lesson.words.find((word) => word.id === line.wordId)!;
           const feedback = result?.results.find(
             (item) => item.wordId === line.wordId,
@@ -80,7 +104,10 @@ export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
             <li key={line.wordId}>
               <p id={`translation-prompt-${index}`}>{line.meaning}</p>
               <p className="custom-translation-hint">
-                Use: <span lang={chinese.lang}>{chinese.text(word.text)}</span>{" "}
+                Use:{" "}
+                <span lang={chinese.lang}>
+                  {chinese.text(line.expression || word.text)}
+                </span>{" "}
                 · {word.meaning}
               </p>
               <label className="custom-translation-label">
@@ -129,15 +156,42 @@ export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
           );
         })}
       </ol>
+      <nav
+        className="lesson-sentence-nav"
+        aria-label="Translation sentence navigation"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || index === 0}
+          onClick={() => setIndex(index - 1)}
+        >
+          Previous
+        </Button>
+        <span role="status">
+          Sentence {index + 1} of {lines.length}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={
+            busy ||
+            index === lines.length - 1 ||
+            (!checked && !answers[lines[index].wordId]?.trim())
+          }
+          onClick={() => setIndex(index + 1)}
+        >
+          Next
+        </Button>
+      </nav>
       {error && (
         <p className="inline-error" role="alert">
           {error}
         </p>
       )}
       <p className="small muted">
-        AI feedback checks meaning, grammar, and vocabulary use, and may
-        occasionally be mistaken. Each batch uses one translation check when AI
-        is needed.
+        Translation feedback may occasionally be mistaken. All sentences are
+        checked together using one check when Gemini is needed.
       </p>
       {checked ? (
         <div className="custom-practice-result" role="status">
@@ -158,14 +212,15 @@ export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
             type="button"
             variant="outline"
             onClick={() => {
+              setIndex(0);
               setAnswers({});
               setResult(null);
             }}
           >
-            Practise translation again
+            Practice translation again
           </Button>
         </div>
-      ) : (
+      ) : index === lines.length - 1 ? (
         <Button
           type="submit"
           disabled={busy || lines.some((line) => !answers[line.wordId]?.trim())}
@@ -173,7 +228,7 @@ export function LessonTranslation({ lesson }: { lesson: CustomLesson }) {
           {busy && <LoaderCircle size={16} className="spin" />}
           {busy ? "Checking translations…" : "Check translations"}
         </Button>
-      )}
+      ) : null}
     </form>
   );
 }

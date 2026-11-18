@@ -143,8 +143,13 @@ export async function createCustomLesson(userId: string, input: unknown) {
       400,
       "Choose different words or phrases; the selection includes duplicate Chinese text.",
     );
+  const { region, ...originalOptions } = options;
+  const identityOptions =
+    region === "match-vocabulary" ? originalOptions : options;
   const id = createHash("sha256")
-    .update(JSON.stringify({ version: 2, userId, words, options }))
+    .update(
+      JSON.stringify({ version: 2, userId, words, options: identityOptions }),
+    )
     .digest("hex");
   const lessons = await collection();
   const key = { _id: id, userId };

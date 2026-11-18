@@ -108,5 +108,5 @@ export function useLessonGapAudio(activity: string) {
       setError("Sentence audio could not play. Please try again.");
     }
   }
-  return { playing, error, play };
+  return { playing, error, play, stop };
 }

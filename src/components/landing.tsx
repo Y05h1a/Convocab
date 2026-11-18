@@ -181,7 +181,7 @@ export function Landing({ auth }: { auth: boolean }) {
           <h2 id="about-title">A little about Convocab.</h2>
           <p>
             Bring a captioned Mandarin video or a short recording. Follow along,
-            select a phrase to understand it, then save and practise the words
+            select a phrase to understand it, then save and practice the words
             you want to remember.
           </p>
           <p>

@@ -6,8 +6,26 @@ export type LessonWord = Pick<
   Word,
   "id" | "text" | "pinyin" | "meaning" | "registers" | "domains"
 > & { sourceContext?: string };
+export const lessonRegions = {
+  "match-vocabulary": "Match my vocabulary",
+  taiwan: "Taiwan Mandarin",
+  mainland: "Mainland China Mandarin",
+  "hong-kong": "Hong Kong Mandarin",
+  singapore: "Singapore Mandarin",
+  malaysia: "Malaysia Mandarin",
+} as const;
 export const lessonOptionsSchema = z
   .object({
+    region: z
+      .enum([
+        "match-vocabulary",
+        "taiwan",
+        "mainland",
+        "hong-kong",
+        "singapore",
+        "malaysia",
+      ])
+      .default("match-vocabulary"),
     situation: z.string().trim().max(240).default(""),
     difficulty: z
       .enum(["beginner", "intermediate", "advanced"])
@@ -71,6 +89,7 @@ export const customContentSchema = z.object({
     .array(
       z.object({
         wordId: z.string().min(1).max(100),
+        expression: z.string().trim().min(1).max(300).optional(),
         text: z.string().trim().min(1).max(700),
         pinyin: z.string().trim().min(1).max(1400),
         meaning: z.string().trim().min(1).max(1400),

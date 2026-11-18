@@ -505,3 +505,15 @@
     flex-wrap: wrap;
   }
 }
+.lesson-sentence-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+.lesson-sentence-nav span {
+  font-size: 13px;
+  color: var(--muted);
+}

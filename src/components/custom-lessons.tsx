@@ -16,6 +16,7 @@ import {
 import { api } from "@/lib/api-client";
 import {
   defaultLessonOptions,
+  lessonRegions,
   type LessonOptions,
   type CustomLesson,
   type CustomLessonPage,
@@ -28,8 +29,12 @@ import { VocabularyUsageTags } from "./vocabulary-usage";
 import { usageText } from "@/lib/vocabulary-labels";
 import { useChinese } from "./chinese-script";
 import { gapParts } from "@/lib/lesson-exercises";
+import { mandarin } from "@/lib/mandarin";
 import { useLessonGapAudio } from "./lesson-gap-audio";
-import { LessonTranslation } from "./lesson-translation";
+import {
+  LessonTranslation,
+  type LessonAnswerChecker,
+} from "./lesson-translation";
 
 const errorMessage = (error: unknown) =>
   error instanceof Error
@@ -204,7 +209,7 @@ export function CustomLessons({
         <div>
           <h1>Lessons</h1>
           <p className="subheading">
-            Read and practise with sentences based on your saved vocabulary.
+            Read and practice with sentences based on your saved vocabulary.
           </p>
         </div>
         <Button onClick={openPicker} disabled={!online || !canGenerate || busy}>
@@ -303,8 +308,7 @@ export function CustomLessons({
                 <div>
                   <h2>Saved lessons</h2>
                   <p className="small muted">
-                    Open and practise as often as you like. No new Gemini
-                    requests.
+                    Open and practice as often as you like.
                   </p>
                 </div>
                 <Button
@@ -355,7 +359,7 @@ export function CustomLessons({
                         {item.wordIds.length} entries ·{" "}
                         {new Date(item.createdAt).toLocaleDateString()} ·{" "}
                         {item.status === "ready"
-                          ? "Ready to practise"
+                          ? "Ready to practice"
                           : item.status === "generating"
                             ? "Generating"
                             : "Needs another attempt"}
@@ -549,6 +553,29 @@ export function CustomLessons({
                 </select>
               </label>
             </div>
+            <label>
+              Region (optional)
+              <select
+                value={options.region ?? "match-vocabulary"}
+                disabled={busy}
+                onChange={(e) =>
+                  setOptions((old) => ({
+                    ...old,
+                    region: e.target.value as LessonOptions["region"],
+                  }))
+                }
+              >
+                {Object.entries(lessonRegions).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="small muted">
+              Adapt lesson wording to this region. Your saved vocabulary stays
+              unchanged.
+            </p>
             <label className="lesson-context-toggle">
               <input
                 type="checkbox"
@@ -563,17 +590,11 @@ export function CustomLessons({
               />
               Use short excerpts from the original transcripts
             </label>
-            <p className="small muted">
-              Up to 240 characters per entry help keep the original meaning.
-              Difficulty changes surrounding grammar; your saved expressions
-              stay intact.
-            </p>
           </div>
         )}
         <p className="small muted">
           A new lesson uses one Gemini generation request and is saved to your
-          account. The same vocabulary and settings reopen the saved lesson. Up
-          to five generation attempts per day.
+          account.
         </p>
         {error && (
           <p className="inline-error" role="alert">
@@ -617,7 +638,13 @@ export function CustomLessons({
   );
 }
 
-export function LessonReader({ lesson }: { lesson: CustomLesson }) {
+export function LessonReader({
+  lesson,
+  checkAnswers,
+}: {
+  lesson: CustomLesson;
+  checkAnswers?: LessonAnswerChecker;
+}) {
   const chinese = useChinese();
   const [tab, setTab] = useState<"read" | "practice" | "translate">("read");
   const gapAudio = useLessonGapAudio(tab);
@@ -625,10 +652,43 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
   const [translations, setTranslations] = useState(true);
   const [pronunciation, setPronunciation] = useState(true);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [checked, setChecked] = useState(false);
+  const [readIndex, setReadIndex] = useState(0);
+  const [gapIndex, setGapIndex] = useState(0);
+  const [verified, setVerified] = useState<Record<string, boolean>>({});
+  const checked = !!verified[lesson.content!.lines[gapIndex].wordId];
   const content = lesson.content!;
+  const expressionFor = (word: (typeof lesson.words)[number]) =>
+    content.lines.find((line) => line.wordId === word.id)?.expression ||
+    word.text;
+  const sentenceNav = (
+    index: number,
+    change: (next: number) => void,
+    locked = false,
+  ) => (
+    <nav className="lesson-sentence-nav" aria-label="Sentence navigation">
+      <Button
+        type="button"
+        variant="outline"
+        disabled={index === 0}
+        onClick={() => change(index - 1)}
+      >
+        Previous
+      </Button>
+      <span role="status">
+        Sentence {index + 1} of {content.lines.length}
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={index === content.lines.length - 1 || locked}
+        onClick={() => change(index + 1)}
+      >
+        Next
+      </Button>
+    </nav>
+  );
   const correct = content.lines.filter(
-    (line) => answers[line.wordId] === line.wordId,
+    (line) => verified[line.wordId] && answers[line.wordId] === line.wordId,
   ).length;
   return (
     <article className="custom-reader">
@@ -645,6 +705,7 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
                 "A setting inspired by your vocabulary"}
             </p>
             <span>
+              {lessonRegions[lesson.options.region ?? "match-vocabulary"]} ·{" "}
               {lesson.options.difficulty} ·{" "}
               {lesson.options.speechStyle === "match-vocabulary"
                 ? "Vocabulary’s natural style"
@@ -683,7 +744,7 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
         </button>
       </div>
       <div hidden={tab !== "translate"}>
-        <LessonTranslation lesson={lesson} />
+        <LessonTranslation lesson={lesson} checkAnswers={checkAnswers} />
       </div>
       {tab === "read" ? (
         <>
@@ -706,11 +767,11 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
             </label>
           </div>
           <ol className="custom-scene">
-            {content.lines.map((line) => {
+            {content.lines.slice(readIndex, readIndex + 1).map((line) => {
               const word = lesson.words.find(
                 (word) => word.id === line.wordId,
               )!;
-              const parts = line.text.split(word.text);
+              const parts = line.text.split(expressionFor(word));
               return (
                 <li key={line.wordId}>
                   {pronunciation && (
@@ -719,7 +780,9 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
                   <p className="custom-line-text" lang={chinese.lang}>
                     {parts.map((part, index) => (
                       <span key={index}>
-                        {index > 0 && <mark>{chinese.text(word.text)}</mark>}
+                        {index > 0 && (
+                          <mark>{chinese.text(expressionFor(word))}</mark>
+                        )}
                         {chinese.text(part)}
                       </span>
                     ))}
@@ -729,6 +792,7 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
               );
             })}
           </ol>
+          {sentenceNav(readIndex, setReadIndex)}
           <details className="custom-vocabulary">
             <summary>Review the {lesson.words.length} saved entries</summary>
             {lesson.words.map((word) => (
@@ -754,9 +818,8 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
             </label>
           </div>
           <p className="custom-practice-intro">
-            Choose the saved expression that completes each line. Check your
-            answers when you’re ready. Listen to each sentence with a quiet tone
-            in place of the missing expression.
+            Choose the expression that completes this sentence, then check your
+            answer. Listen with a quiet tone in place of the missing expression.
           </p>
           {gapAudio.error && (
             <p className="inline-error" role="alert">
@@ -766,15 +829,19 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setChecked(true);
+              setVerified((old) => ({
+                ...old,
+                [content.lines[gapIndex].wordId]: true,
+              }));
             }}
           >
             <ol className="custom-scene">
-              {content.lines.map((line, index) => {
+              {content.lines.slice(gapIndex, gapIndex + 1).map((line) => {
+                const index = gapIndex;
                 const word = lesson.words.find(
                   (word) => word.id === line.wordId,
                 )!;
-                const parts = gapParts(line.text, word.text);
+                const parts = gapParts(line.text, expressionFor(word));
                 return (
                   <li key={line.wordId}>
                     {gapPinyin && (
@@ -842,7 +909,10 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
                       <option value="">Choose an expression</option>
                       {lesson.words.map((option) => (
                         <option key={option.id} value={option.id}>
-                          {chinese.text(option.text)}
+                          {chinese.text(expressionFor(option))}
+                          {gapPinyin
+                            ? ` · ${mandarin(expressionFor(option)).pinyin}`
+                            : ""}
                         </option>
                       ))}
                     </select>
@@ -855,7 +925,7 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
                           {answers[line.wordId] === line.wordId
                             ? "Correct"
                             : "Review this one"}
-                          : {chinese.text(word.text)}
+                          : {chinese.text(expressionFor(word))}
                         </strong>
                         {gapPinyin && <p>{line.pinyin}</p>}
                         <p>{line.meaning}</p>
@@ -869,31 +939,38 @@ export function LessonReader({ lesson }: { lesson: CustomLesson }) {
               <div className="custom-practice-result" role="status">
                 <Check size={20} />
                 <strong>
-                  {correct} of {lesson.words.length} correct
+                  {correct} of {lesson.words.length} correct so far
                 </strong>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => {
                     setAnswers({});
-                    setChecked(false);
+                    setVerified({});
+                    setGapIndex(0);
+                    gapAudio.stop();
                   }}
                 >
-                  Practise again
+                  Practice again
                 </Button>
               </div>
             ) : (
               <Button
                 type="submit"
-                disabled={
-                  Object.keys(answers).filter((id) => answers[id]).length <
-                  lesson.words.length
-                }
+                disabled={!answers[content.lines[gapIndex].wordId]}
               >
-                Check answers
+                Check answer
               </Button>
             )}
           </form>
+          {sentenceNav(
+            gapIndex,
+            (next) => {
+              gapAudio.stop();
+              setGapIndex(next);
+            },
+            !checked,
+          )}
         </>
       )}
       <p className="custom-reader-footnote">
