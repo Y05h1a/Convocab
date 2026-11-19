@@ -14,7 +14,7 @@ test("demo notices, allowances and feedback work on desktop and mobile", async (
       ),
     ).toBeVisible();
     await page.screenshot({
-      path: `docs/images/demo-landing-${width}.png`,
+      path: `tmp/demo-landing-${width}.png`,
       fullPage: true,
     });
     await expect(
@@ -44,7 +44,7 @@ test("demo notices, allowances and feedback work on desktop and mobile", async (
     await expect(panel).not.toContainText("Attempts count");
     await expect(
       page.getByRole("meter", { name: "Translations remaining" }),
-    ).toHaveAttribute("max", "20");
+    ).toHaveAttribute("max", "30");
     await expect(
       page.getByRole("meter", { name: "New lessons remaining" }),
     ).toHaveAttribute("max", "1");
@@ -62,14 +62,14 @@ test("demo notices, allowances and feedback work on desktop and mobile", async (
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `docs/images/demo-learn-${width}.png`,
+      path: `tmp/demo-learn-${width}.png`,
       fullPage: true,
     });
     await page.locator(".demo-allowance summary").click();
     await page
       .getByRole("button", { name: "Import audio recording", exact: true })
       .click();
-    await expect(page.getByRole("dialog")).toContainText("1 upload/day");
+    await expect(page.getByRole("dialog")).toContainText("5 minutes");
     const title = page.getByRole("textbox", {
       name: "Recording title (optional)",
     });
@@ -80,7 +80,7 @@ test("demo notices, allowances and feedback work on desktop and mobile", async (
       page.getByRole("button", { name: "Upload and transcribe", exact: true }),
     ).toBeDisabled();
     await page.screenshot({
-      path: `docs/images/demo-upload-${width}.png`,
+      path: `tmp/demo-upload-${width}.png`,
       fullPage: true,
     });
     await page.getByRole("button", { name: "Close", exact: true }).click();

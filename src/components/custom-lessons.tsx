@@ -46,6 +46,7 @@ export function CustomLessons({
   ensureGuest,
   canGenerate,
   blockedReason,
+  checksRemaining,
   library,
 }: {
   cloud: boolean;
@@ -53,6 +54,7 @@ export function CustomLessons({
   ensureGuest: () => Promise<void>;
   canGenerate: boolean;
   blockedReason?: string;
+  checksRemaining?: number;
   library: Library;
 }) {
   const chinese = useChinese();
@@ -260,7 +262,11 @@ export function CustomLessons({
                 All lessons
               </Button>
               {current.status === "ready" && current.content ? (
-                <LessonReader key={current.id} lesson={current} />
+                <LessonReader
+                  key={current.id}
+                  lesson={current}
+                  checksRemaining={checksRemaining}
+                />
               ) : (
                 <div className="custom-status-card">
                   {current.status === "generating" ? (
@@ -366,9 +372,8 @@ export function CustomLessons({
                       </small>
                       {item.options && (
                         <small>
-                          {item.options.situation ||
-                            "A setting inspired by your words"}{" "}
-                          · {item.options.difficulty} ·{" "}
+                          {item.options.situation || "Lesson settings"} ·{" "}
+                          {item.options.difficulty} ·{" "}
                           {item.options.speechStyle === "match-vocabulary"
                             ? "Vocabulary’s natural style"
                             : item.options.speechStyle}
@@ -641,9 +646,11 @@ export function CustomLessons({
 export function LessonReader({
   lesson,
   checkAnswers,
+  checksRemaining,
 }: {
   lesson: CustomLesson;
   checkAnswers?: LessonAnswerChecker;
+  checksRemaining?: number;
 }) {
   const chinese = useChinese();
   const [tab, setTab] = useState<"read" | "practice" | "translate">("read");
@@ -697,13 +704,10 @@ export function LessonReader({
           SAVED PERSONAL LESSON · {lesson.words.length} ENTRIES
         </p>
         <h2>{lesson.title}</h2>
-        <p>{content.introduction}</p>
         {lesson.options && (
           <div className="lesson-saved-settings">
-            <p>
-              {lesson.options.situation ||
-                "A setting inspired by your vocabulary"}
-            </p>
+            <p>Lesson settings</p>
+            {lesson.options.situation && <p>{lesson.options.situation}</p>}
             <span>
               {lessonRegions[lesson.options.region ?? "match-vocabulary"]} ·{" "}
               {lesson.options.difficulty} ·{" "}
@@ -744,7 +748,11 @@ export function LessonReader({
         </button>
       </div>
       <div hidden={tab !== "translate"}>
-        <LessonTranslation lesson={lesson} checkAnswers={checkAnswers} />
+        <LessonTranslation
+          lesson={lesson}
+          checkAnswers={checkAnswers}
+          checksRemaining={checksRemaining}
+        />
       </div>
       {tab === "read" ? (
         <>
@@ -973,11 +981,6 @@ export function LessonReader({
           )}
         </>
       )}
-      <p className="custom-reader-footnote">
-        This lesson uses a saved snapshot of your vocabulary. Editing or
-        deleting the original entries won’t change it. Practice answers reset
-        when you leave the lesson.
-      </p>
     </article>
   );
 }

@@ -1056,7 +1056,13 @@ export function Studio({
   ];
 
   const content = (
-    <div className={cn("app-shell", view === "social" && "social-workspace")}>
+    <div
+      className={cn(
+        "app-shell",
+        view === "social" && "social-workspace",
+        view === "learn" && "learn-workspace",
+      )}
+    >
       {preferences.preferences.backdrop && (
         <div
           className="workspace-backdrop"
@@ -1272,6 +1278,13 @@ export function Studio({
                     cloud={cloud}
                     online={online}
                     ensureGuest={ensureGuest}
+                    checksRemaining={
+                      allowance.unavailable
+                        ? undefined
+                        : allowance.rows.find(
+                            (row) => row.action === "translation-checks",
+                          )?.remaining
+                    }
                     blockedReason={allowance.reason("custom-lessons")}
                     canGenerate={
                       features.lookup && !allowance.blocked("custom-lessons")
@@ -2126,25 +2139,10 @@ export function Studio({
                       })
                     }
                   />
-                  {view === "learn" && (
-                    <article className="learn-sample">
-                      <Sparkles size={20} aria-hidden="true" />
-                      <div>
-                        <h2>Practice your saved vocabulary</h2>
-                        <p>Create a lesson from 5–10 words or phrases.</p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        onClick={() => navigate("custom")}
-                      >
-                        Create a lesson <ArrowRight size={16} />
-                      </Button>
-                    </article>
-                  )}
                 </div>
               )}
             </div>
-            {view !== "social" && (
+            {view !== "social" && view !== "learn" && (
               <footer className="page-footer">
                 <div className="footer-brand-row">
                   <span>

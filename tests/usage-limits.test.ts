@@ -35,17 +35,17 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-11-06T20:00:00Z"));
 });
 afterEach(() => vi.useRealTimers());
-it("allows only 50 translations even with parallel attempts", async () => {
+it("allows only 100 translations even with parallel attempts", async () => {
   const results = await Promise.allSettled(
-    Array.from({ length: 65 }, () => limited("user", "lookups", 150)),
+    Array.from({ length: 115 }, () => limited("user", "lookups", 150)),
   );
   expect(
     results.filter((result) => result.status === "fulfilled"),
-  ).toHaveLength(50);
+  ).toHaveLength(100);
   const row = (await usageStatus("user")).find(
     (row) => row.action === "lookups",
   );
-  expect(row).toMatchObject({ blocked: true, remaining: 0, limit: 50 });
+  expect(row).toMatchObject({ blocked: true, remaining: 0, limit: 100 });
 });
 it("blocks another user at the shared monthly cap and keeps other services available", async () => {
   state.counts.set("shared:lookups:2026-11", 12000);
@@ -56,11 +56,11 @@ it("blocks another user at the shared monthly cap and keeps other services avail
 });
 it("has a stricter guest translation allowance and exposes the guest shared cap", async () => {
   const results = await Promise.allSettled(
-    Array.from({ length: 22 }, () => limited("guest-test", "lookups", 150)),
+    Array.from({ length: 32 }, () => limited("guest-test", "lookups", 150)),
   );
   expect(
     results.filter((result) => result.status === "fulfilled"),
-  ).toHaveLength(20);
+  ).toHaveLength(30);
   state.counts.set("guest-shared-budget:guest-uploads:2026-11-06", 10);
   expect(
     (await usageStatus("guest-other")).find((r) => r.action === "uploads")
@@ -70,6 +70,7 @@ it("has a stricter guest translation allowance and exposes the guest shared cap"
 it("resets daily usage at Pacific midnight, including daylight saving", async () => {
   expect(usageDay(new Date("2026-07-01T06:59:59Z"))).toBe("2026-06-30");
   expect(usageDay(new Date("2026-07-01T07:00:00Z"))).toBe("2026-07-01");
+  await limited("user", "uploads", 10);
   await limited("user", "uploads", 10);
   await limited("user", "uploads", 10);
   await expect(limited("user", "uploads", 10)).rejects.toThrow(
@@ -153,7 +154,7 @@ it("reports a shared cap while preserving the user's remaining allowance", async
   const row = (await usageStatus("user-new")).find(
     (row) => row.action === "lookups",
   );
-  expect(row).toMatchObject({ remaining: 50, blocked: true });
+  expect(row).toMatchObject({ remaining: 100, blocked: true });
   expect(row?.message).toContain("shared by all users");
   expect(row?.message).not.toContain("Your daily");
   await expect(limited("user-new", "lookups", 50)).rejects.toThrow(
@@ -166,14 +167,14 @@ it("distinguishes the guest pool from the demo-wide and personal caps", async ()
   const row = (await usageStatus("guest-new")).find(
     (row) => row.action === "lookups",
   );
-  expect(row).toMatchObject({ remaining: 20, blocked: true });
+  expect(row).toMatchObject({ remaining: 30, blocked: true });
   expect(row?.message).toContain("all guests");
   expect(
     (await usageStatus("user-new")).find((row) => row.action === "lookups")
       ?.blocked,
   ).toBe(false);
   state.counts.clear();
-  state.counts.set("user-new:lookups:2026-11-06", 50);
+  state.counts.set("user-new:lookups:2026-11-06", 100);
   const personal = (await usageStatus("user-new")).find(
     (row) => row.action === "lookups",
   );
@@ -210,3 +211,22 @@ it("recognizes AssemblyAI documented HTTP 400 negative balance without exposing 
     ),
   ).rejects.toThrow("Audio transcription is paused");
 });
+
+it.each([
+  ["uploads", 3],
+  ["youtube-imports", 5],
+  ["custom-lessons", 3],
+] as const)(
+  "enforces the updated %s account allowance",
+  async (action, cap) => {
+    const results = await Promise.allSettled(
+      Array.from({ length: cap + 1 }, () => limited("user", action, 999)),
+    );
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(cap);
+    expect(
+      (await usageStatus("user")).find((row) => row.action === action),
+    ).toMatchObject({ limit: cap, remaining: 0, blocked: true });
+  },
+);

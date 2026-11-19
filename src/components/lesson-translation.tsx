@@ -16,9 +16,11 @@ export type LessonAnswerChecker = (
 export function LessonTranslation({
   lesson,
   checkAnswers,
+  checksRemaining,
 }: {
   lesson: CustomLesson;
   checkAnswers?: LessonAnswerChecker;
+  checksRemaining?: number;
 }) {
   const chinese = useChinese();
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -189,9 +191,8 @@ export function LessonTranslation({
           {error}
         </p>
       )}
-      <p className="small muted">
-        Translation feedback may occasionally be mistaken. All sentences are
-        checked together using one check when Gemini is needed.
+      <p className="small muted" role="status">
+        Checks left: {checksRemaining ?? "—"}
       </p>
       {checked ? (
         <div className="custom-practice-result" role="status">

@@ -118,7 +118,7 @@ Add a new random 32+ character `CRON_SECRET` as a **Secret** in Vercel Productio
 
 Guest sessions use a signed HttpOnly cookie, expire after 24 hours, and have no access to account data. Imported recordings and transcripts are stored temporarily under an anonymous owner. After expiration they become inaccessible; the daily job deletes AssemblyAI jobs, private Blob files, and then MongoDB lesson records. Failed deletions keep their records for retry on the next run. Physical deletion normally occurs on the next daily run, not at the exact expiration time. Monitor non-200 cleanup responses and rerun the job if a backlog remains. Do not disable cleanup while guest imports are enabled.
 
-Per guest, daily limits are 1 recording (5 minutes / 10 MB), 3 YouTube imports, 20 translations and 1 generated lesson. Across all guests, the daily ceilings are 10 recordings, 30 YouTube imports, 200 translations and 100 new sessions. Quotas reset at midnight Pacific and count attempts, so failed requests can consume allowance. Real demo processing uses your provider credits. Limits are defined in `src/lib/guest.ts` and `src/lib/guest-limits.ts`.
+Per guest, daily limits are 1 recording (5 minutes / 10 MB), 3 YouTube imports, 30 translations and 1 generated lesson. Across all guests, the daily ceilings are 10 recordings, 30 YouTube imports, 200 translations and 100 new sessions. Quotas reset at midnight Pacific and count attempts, so failed requests can consume allowance. Real demo processing uses your provider credits. Limits are defined in `src/lib/guest.ts` and `src/lib/guest-limits.ts`.
 
 Guest word banks and reviews remain in browser storage. After signing in, users can explicitly import guest words and word banks into their account; recordings and review history are not transferred. The browser copy is retained. For local guest testing, add `CRON_SECRET` to `.env.local` and run the cleanup route using a Bearer header yourself; Vercel does not schedule local jobs. Never send the secret in a URL or commit it.
 
@@ -196,10 +196,10 @@ The messages below are the application-controlled messages. Provider names belon
 
 | Activity | Signed-in / guest per day | Shared day / month |
 | --- | --- | --- |
-| Translation | 50 / 20 | 600 / 12,000; guests additionally share 200/day |
-| Audio upload | 2 / 1 | 20 / 400; guests additionally share 10/day |
-| Video import | 3 / 3 | 100 / 2,000; guests additionally share 30/day |
-| Lesson creation | 2 / 1 | 20 / 400 |
+| Translation | 100 / 30 | 600 / 12,000; guests additionally share 200/day |
+| Audio upload | 3 / 1 | 20 / 400; guests additionally share 10/day |
+| Video import | 5 / 3 | 100 / 2,000; guests additionally share 30/day |
+| Lesson creation | 3 / 1 | 20 / 400 |
 | Automatic vocabulary suggestions | 2 batches / unavailable | 20 / 400; background failures do not interrupt study |
 | Word saving, including imports | 300 / browser-local | No additional app-wide save cap |
 | Word bank creation, including imports | 30 / browser-local | No additional app-wide bank cap |

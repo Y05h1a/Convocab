@@ -84,7 +84,7 @@ export function DemoUsage({
     "custom-lessons",
   ] as const;
   const visibleRows: UsageStatus[] = admin
-    ? rows
+    ? rows.filter((row) => row.action !== "translation-checks")
     : actions.map(
         (action) =>
           rows.find((row) => row.action === action) || {

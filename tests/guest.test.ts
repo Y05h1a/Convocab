@@ -42,6 +42,7 @@ import { POST as session } from "../src/app/api/guest/session/route";
 import { GET as cleanupRoute } from "../src/app/api/cron/guest-cleanup/route";
 import { cleanupGuests } from "../src/lib/guest-cleanup";
 import { HttpError } from "../src/lib/http";
+import { guestLimited } from "../src/lib/guest";
 const secret = "test-only-signing-secret-00000000000000";
 const context = (...path: string[]) => ({ params: Promise.resolve({ path }) });
 let token: string, ownerId: string;
@@ -155,6 +156,15 @@ describe("guest access", () => {
       401,
     );
     expect(mocks.collections).not.toHaveBeenCalled();
+  });
+  it("uses the updated guest translation cap in the additional guest guard", async () => {
+    await guestLimited(ownerId, "lookups");
+    expect(mocks.limited).toHaveBeenCalledWith(ownerId, "guest-lookups", 30);
+    expect(mocks.limited).toHaveBeenCalledWith(
+      "guest-shared-budget",
+      "guest-lookups",
+      200,
+    );
   });
   it("scopes imported YouTube captions to the signed guest identity", async () => {
     mocks.importYoutube.mockResolvedValue({ id: "video", status: "ready" });

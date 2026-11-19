@@ -34,7 +34,7 @@ afterEach(() => {
 });
 it("exempts only the configured owner from personal limits while counting shared use", async () => {
   state.counts.set("user_owner:lookups:2026-11-17", 50);
-  state.counts.set("user_other:lookups:2026-11-17", 50);
+  state.counts.set("user_other:lookups:2026-11-17", 100);
   await limited("user_owner", "lookups", 50);
   expect(state.counts.get("user_owner:lookups:2026-11-17")).toBe(50);
   expect(state.counts.get("shared:lookups:2026-11-17")).toBe(1);

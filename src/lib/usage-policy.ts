@@ -3,15 +3,15 @@ export const usagePolicy = {
   lookups: {
     label: "Translations",
     provider: "Gemini",
-    daily: 50,
-    guest: 20,
+    daily: 100,
+    guest: 30,
     sharedDaily: 600,
     monthly: 12000,
   },
   uploads: {
     label: "Audio uploads",
     provider: "AssemblyAI",
-    daily: 2,
+    daily: 3,
     guest: 1,
     sharedDaily: 20,
     monthly: 400,
@@ -19,7 +19,7 @@ export const usagePolicy = {
   "custom-lessons": {
     label: "New lessons",
     provider: "Gemini",
-    daily: 2,
+    daily: 3,
     guest: 1,
     sharedDaily: 20,
     monthly: 400,
@@ -35,7 +35,7 @@ export const usagePolicy = {
   "youtube-imports": {
     label: "Video imports",
     provider: "YouTube captions",
-    daily: 3,
+    daily: 5,
     guest: 3,
     sharedDaily: 100,
     monthly: 2000,

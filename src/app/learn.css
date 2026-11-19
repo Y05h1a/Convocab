@@ -1399,3 +1399,92 @@
     font-size: 11px;
   }
 }
+/* The Learn import panels and library share the available desktop height. */
+@media (min-width: 1100px) {
+  .learn-workspace {
+    min-height: 100dvh;
+  }
+  .learn-workspace > main {
+    height: 100dvh;
+    min-height: 650px;
+  }
+  .learn-workspace .demo-strip {
+    flex-shrink: 0;
+    position: relative;
+    z-index: 5;
+  }
+  .learn-workspace .demo-allowance-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 65dvh;
+    overflow: auto;
+    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .learn-workspace .page-content {
+    min-height: 0;
+    gap: 20px;
+    padding: 20px;
+  }
+  .learn-workspace .page-heading {
+    flex-shrink: 0;
+    min-height: 94px;
+    padding: 16px;
+  }
+  .learn-workspace .workspace-columns {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .learn-workspace .workspace-primary {
+    display: flex;
+    min-height: 0;
+  }
+  .learn-workspace .learn-sources {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    align-content: stretch;
+  }
+  .learn-workspace .source-card {
+    min-height: 0;
+    overflow: auto;
+    justify-content: center;
+  }
+  .learn-workspace .source-visual {
+    height: clamp(100px, 18dvh, 220px);
+    flex-shrink: 0;
+  }
+  .learn-workspace .workspace-library {
+    align-self: stretch;
+    position: static;
+    min-height: 0;
+    display: flex;
+  }
+  .learn-workspace .library-rail {
+    flex: 1;
+    max-height: none;
+    min-height: 0;
+  }
+  .learn-workspace .library-items {
+    flex: 1;
+    align-content: start;
+  }
+  .learn-workspace .library-heading,
+  .learn-workspace .library-search,
+  .learn-workspace .library-footnote {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 1099px) {
+  .learn-workspace .page-content {
+    gap: 12px;
+  }
+  .learn-workspace .page-heading {
+    min-height: 0;
+    padding: 12px;
+  }
+}
