@@ -391,6 +391,62 @@ describe("API ownership and retry contracts", () => {
     expect(unownedSave.status).toBe(400);
     expect(savedWords.updateOne).toHaveBeenCalledTimes(1);
   });
+  it("translates and saves chat selections only for participants and matching message text", async () => {
+    const selected = {
+      text: "你好",
+      context: "你好！",
+      start: 0,
+      lessonId: "social:message-a",
+    };
+    const translation = { meaning: "Hello", pinyin: "nǐ hǎo" };
+    const messages = { findOne: vi.fn().mockResolvedValue({ text: "你好！" }) };
+    const savedWords = {
+      updateOne: vi.fn(),
+      findOne: vi.fn().mockResolvedValue({ ...selected, ...translation }),
+    };
+    mocks.collections.mockResolvedValue({
+      lessons: { findOne: vi.fn() },
+      banks: { findOne: vi.fn().mockResolvedValue({ id: "bank-a" }) },
+      words: savedWords,
+    });
+    mocks.database.mockResolvedValue({
+      collection: (name: string) =>
+        name === "socialMessages"
+          ? messages
+          : { findOneAndUpdate: async () => ({ count: 1 }) },
+    });
+    mocks.translate.mockResolvedValue(translation);
+    expect((await POST(request(selected), context("lookup"))).status).toBe(200);
+    expect(messages.findOne).toHaveBeenCalledWith({
+      id: "message-a",
+      participants: "user-a",
+      word: { $exists: false },
+    });
+    expect(
+      (
+        await POST(
+          request({ ...selected, ...translation, bankId: "bank-a" }),
+          context("words"),
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (await POST(request({ ...selected, text: "別的" }), context("lookup")))
+        .status,
+    ).toBe(400);
+    messages.findOne.mockResolvedValue(null);
+    expect((await POST(request(selected), context("lookup"))).status).toBe(400);
+    expect(
+      (
+        await POST(
+          request({ ...selected, ...translation, bankId: "bank-a" }),
+          context("words"),
+        )
+      ).status,
+    ).toBe(400);
+    expect(mocks.translate).toHaveBeenCalledTimes(1);
+    expect(savedWords.updateOne).toHaveBeenCalledTimes(1);
+  });
   it("scopes deletion to the caller even when another item ID is supplied", async () => {
     const response = await DELETE(
       new Request("https://convocab.test/api/words/another-users-word", {

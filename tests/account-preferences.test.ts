@@ -62,6 +62,21 @@ describe("private account settings and backdrops", () => {
             : { findOneAndUpdate: async () => ({ count: 1 }) },
     });
   });
+  it("persists a trimmed account name alongside an existing goal", async () => {
+    docs.set("user-a", {
+      _id: "user-a",
+      goal: { target: 30, period: "day" },
+      goalPromptDismissed: true,
+    });
+    expect(await (await GET()).json()).toMatchObject({ name: "" });
+    const response = await PATCH(request("PATCH", { name: "  Alice Chen  " }));
+    expect(response.status).toBe(200);
+    expect(await (await GET()).json()).toMatchObject({
+      name: "Alice Chen",
+      goal: { target: 30, period: "day" },
+    });
+    expect((await PATCH(request("PATCH", { name: "   " }))).status).toBe(400);
+  });
   it("does not expose another account's theme, goal, or backdrop", async () => {
     docs.set("user-b", {
       _id: "user-b",

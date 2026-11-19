@@ -3,7 +3,7 @@ import { MongoServerError } from "mongodb";
 import { get, head, del } from "@vercel/blob";
 import { parseWebStream } from "music-metadata";
 import { z } from "zod";
-import { collections, publicDoc, publicLesson } from "@/lib/db";
+import { database, collections, publicDoc, publicLesson } from "@/lib/db";
 import {
   handle,
   owner,
@@ -130,6 +130,10 @@ async function dispatch(request: Request, ctx: Context) {
       },
     });
     async function validateContext() {
+      if (body.lessonId.startsWith("social:")) {
+        await validateSocialSelection(userId, body);
+        return;
+      }
       const lesson =
         body.lessonId === "sample"
           ? sample
@@ -150,7 +154,9 @@ async function dispatch(request: Request, ctx: Context) {
       body.lessonId === "sample"
         ? sample
         : await db.lessons.findOne({ id: body.lessonId, userId });
-    if (!lesson || !validTranscriptSelection(lesson.segments, body))
+    if (body.lessonId.startsWith("social:"))
+      await validateSocialSelection(userId, body);
+    else if (!lesson || !validTranscriptSelection(lesson.segments, body))
       throw new HttpError(400, "This selection no longer matches its source.");
     const key = {
       userId,
@@ -473,3 +479,30 @@ export const DELETE = (request: Request, ctx: Context) =>
   handle(() => dispatch(request, ctx));
 export const PATCH = (request: Request, ctx: Context) =>
   handle(() => dispatch(request, ctx));
+
+async function validateSocialSelection(
+  userId: string,
+  body: z.infer<typeof lookupSchema>,
+) {
+  const message = await (
+    await database()
+  )
+    .collection("socialMessages")
+    .findOne({
+      id: body.lessonId.slice(7),
+      participants: userId,
+      word: { $exists: false },
+    });
+  if (
+    !message ||
+    typeof message.text !== "string" ||
+    !body.context ||
+    !message.text.includes(body.context) ||
+    !body.context.includes(body.text) ||
+    body.start !== 0
+  )
+    throw new HttpError(
+      400,
+      "Select text from a message in your conversation.",
+    );
+}

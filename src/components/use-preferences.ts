@@ -24,6 +24,7 @@ function localSettings(key: string, identity: string): Preferences {
     value?.theme ?? localStorage.getItem(`convocab-theme:${identity}`);
   return {
     ...defaultPreferences,
+    name: typeof value?.name === "string" ? value.name.trim().slice(0, 40) : "",
     chineseScript:
       value?.chineseScript === "simplified" ? "simplified" : "traditional",
     theme: themes.some((item) => item.id === theme)

@@ -36,6 +36,7 @@ export const analyticsEventSchema = z
         "review",
         "custom",
         "goals",
+        "social",
         "lookup",
         "upload",
         "video",

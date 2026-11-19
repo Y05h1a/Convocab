@@ -24,6 +24,13 @@ export async function database() {
       await client.connect();
       const db = client.db(process.env.MONGODB_DB || "convocab");
       await Promise.all([
+        db.collection("socialRelations").createIndex({ participants: 1 }),
+        db
+          .collection("socialProfiles")
+          .createIndex({ code: 1 }, { unique: true }),
+        db
+          .collection("socialMessages")
+          .createIndex({ participants: 1, createdAt: -1 }),
         db.collection("lessons").createIndex({ userId: 1, createdAt: -1 }),
         // Cleanup deletes provider audio before removing the document; no TTL here.
         db.collection("lessons").createIndex({ expiresAt: 1 }),

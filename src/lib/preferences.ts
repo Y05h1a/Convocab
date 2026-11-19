@@ -147,6 +147,7 @@ export const preferencePatchSchema = z
     theme: z
       .enum(themes.map((theme) => theme.id) as [ThemeId, ...ThemeId[]])
       .optional(),
+    name: z.string().trim().min(1).max(40).optional(),
     goal: goalSchema.optional(),
     timeZone: timeZoneSchema.optional(),
     goalPromptDismissed: z.boolean().optional(),
@@ -157,6 +158,7 @@ export const preferencePatchSchema = z
   .refine((value) => Object.keys(value).length > 0, "No preferences provided.");
 export type PreferencePatch = z.infer<typeof preferencePatchSchema>;
 export type Preferences = {
+  name: string;
   theme: ThemeId;
   goal: Goal | null;
   timeZone: string;
@@ -167,6 +169,7 @@ export type Preferences = {
   configured: boolean;
 };
 export const defaultPreferences: Preferences = {
+  name: "",
   theme: "studio",
   goal: null,
   timeZone: "UTC",

@@ -26,6 +26,7 @@ export async function preferenceCollection() {
 }
 export function publicPreferences(doc: PreferenceDoc | null): Preferences {
   return {
+    name: doc?.name ?? "",
     theme: doc?.theme ?? defaultPreferences.theme,
     goal: doc?.goal ?? null,
     timeZone: doc?.timeZone ?? "UTC",

@@ -1,6 +1,7 @@
 "use client";
 import { createPlaybackSeekGuard } from "@/lib/playback-seek";
 import { transcriptPinyin, selectionPinyin } from "@/lib/pronunciation";
+import { Social } from "./social";
 import { StudioWordBank } from "./studio-word-bank";
 import { WordFileImport } from "./word-file-import";
 import { DemoUsage, useDemoUsage } from "./demo-usage";
@@ -58,6 +59,7 @@ import {
   Target,
   Play,
   Captions,
+  Users,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -141,11 +143,14 @@ export function Studio({
   features,
   signedIn,
   identity,
+  socialPreview = false,
 }: {
   features: Features;
   signedIn: boolean;
   identity: string;
+  socialPreview?: boolean;
 }) {
+  const previewSocial = process.env.NODE_ENV === "development" && socialPreview;
   const cloud = features.cloud && signedIn;
   const online = cloud || !!features.guest;
   const [library, setLibrary] = useState<Library>(() =>
@@ -155,8 +160,8 @@ export function Studio({
   const allowance = useDemoUsage(online, loaded);
   const [loadError, setLoadError] = useState("");
   const [view, setView] = useState<
-    "learn" | "listen" | "bank" | "review" | "goals" | "custom"
-  >("learn");
+    "learn" | "listen" | "bank" | "review" | "goals" | "custom" | "social"
+  >(previewSocial ? "social" : "learn");
   const [lesson, setLesson] = useState<Lesson>(sample);
   const [notice, setNotice] = useState("");
   const [setup, setSetup] = useState(false);
@@ -263,7 +268,11 @@ export function Studio({
   const [deleting, setDeleting] = useState(false);
   const [reviewSettings, setReviewSettings] = useState(false);
   const [reviewBank, setReviewBank] = useState("all");
-  const [count, setCount] = useState(10);
+  const [requestedCount, setCount] = useState<number | null>(null);
+  const availableCards = library.words.filter(
+    (w) => reviewBank === "all" || w.bankId === reviewBank,
+  ).length;
+  const count = Math.min(requestedCount ?? availableCards, availableCards);
   const [promptChars, setPromptChars] = useState(true);
   const [promptPinyin, setPromptPinyin] = useState(true);
   const [promptAudio, setPromptAudio] = useState(false);
@@ -318,7 +327,9 @@ export function Studio({
     try {
       if (cloud) setLibrary(await api<Library>("library"));
       else {
-        const saved = localStorage.getItem("convocab-demo-v2");
+        const saved = previewSocial
+          ? null
+          : localStorage.getItem("convocab-demo-v2");
         if (saved) {
           const value = JSON.parse(saved);
           if (
@@ -350,7 +361,7 @@ export function Studio({
     void load(); /* Identity changes remount the studio. */
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (loaded && !cloud) {
+    if (loaded && !cloud && !previewSocial) {
       try {
         localStorage.setItem(
           "convocab-demo-v2",
@@ -362,7 +373,7 @@ export function Studio({
         );
       }
     }
-  }, [library, loaded, cloud]);
+  }, [library, loaded, cloud, previewSocial]);
   useEffect(() => {
     if (!notice) return;
     const timeout = setTimeout(() => setNotice(""), 6500);
@@ -465,6 +476,10 @@ export function Studio({
     window.speechSynthesis.speak(utterance);
   }
   function navigate(next: typeof view) {
+    if (next === "social" && !signedIn) {
+      window.location.assign("/sign-in?redirect_url=%2Flearn");
+      return;
+    }
     trackAnalytics("workspace_view", next);
     if (next !== "listen") {
       setMobileView(false);
@@ -510,6 +525,7 @@ export function Studio({
     segment: Pick<Segment, "text" | "start">,
     anchor: LookupAnchor | null = null,
     selectionOffset?: number,
+    sourceId?: string,
   ) {
     const lookupStarted = performance.now();
     if (!text.trim() || text.length > 300) {
@@ -528,7 +544,7 @@ export function Studio({
       text: text.trim(),
       context: segment.text,
       start: segment.start,
-      lessonId: lesson.id,
+      lessonId: sourceId ?? lesson.id,
     };
     if (preferences.preferences.pauseOnLookup) {
       audio.current?.pause();
@@ -1035,11 +1051,12 @@ export function Studio({
     { id: "bank" as const, label: "Word banks", icon: BookOpen },
     { id: "review" as const, label: "Flashcards", icon: Layers },
     { id: "custom" as const, label: "Lessons", icon: Sparkles },
+    { id: "social" as const, label: "Social", icon: Users },
     { id: "goals" as const, label: "My goals", icon: Target },
   ];
 
   const content = (
-    <div className="app-shell">
+    <div className={cn("app-shell", view === "social" && "social-workspace")}>
       {preferences.preferences.backdrop && (
         <div
           className="workspace-backdrop"
@@ -1120,9 +1137,11 @@ export function Studio({
                     ? "Word banks"
                     : view === "custom"
                       ? "Lessons"
-                      : view === "goals"
-                        ? "My goals"
-                        : "Flashcards"}
+                      : view === "social"
+                        ? "Social"
+                        : view === "goals"
+                          ? "My goals"
+                          : "Flashcards"}
             </strong>
           </span>
           <div className="topbar-right">
@@ -1231,6 +1250,23 @@ export function Studio({
               )}
             >
               <div className="workspace-primary">
+                {view === "social" && signedIn && (
+                  <Social
+                    preview={previewSocial}
+                    cloud={cloud}
+                    identity={identity}
+                    library={library}
+                    onLookup={(text, context, offset, messageId) =>
+                      void lookup(
+                        text,
+                        { text: context, start: 0 },
+                        null,
+                        offset,
+                        `social:${messageId}`,
+                      )
+                    }
+                  />
+                )}
                 {view === "custom" && (
                   <CustomLessons
                     cloud={cloud}
@@ -1758,10 +1794,17 @@ export function Studio({
                         selectedBank={bank}
                         cloud={cloud}
                         identity={identity}
-                        onSaved={(word) => setLibrary((current) => ({
-                          ...current,
-                          words: [word, ...current.words.filter((item) => item.id !== word.id)],
-                        }))}
+                        onSaved={(word) =>
+                          setLibrary((current) => ({
+                            ...current,
+                            words: [
+                              word,
+                              ...current.words.filter(
+                                (item) => item.id !== word.id,
+                              ),
+                            ],
+                          }))
+                        }
                       />
                       <Button
                         variant="ghost"
@@ -2101,38 +2144,40 @@ export function Studio({
                 </div>
               )}
             </div>
-            <footer className="page-footer">
-              <div className="footer-brand-row">
-                <span>
-                  convocab<span className="brand-dot">.</span>
+            {view !== "social" && (
+              <footer className="page-footer">
+                <div className="footer-brand-row">
+                  <span>
+                    convocab<span className="brand-dot">.</span>
+                  </span>
+                  <p>Built around the language you actually hear.</p>
+                </div>
+                <div className="footer-guide">
+                  <div>
+                    <span>01</span>
+                    <strong>Listen in context</strong>
+                    <p>Follow a transcript at your own pace.</p>
+                  </div>
+                  <div>
+                    <span>02</span>
+                    <strong>Keep what matters</strong>
+                    <p>Select a phrase and save its meaning.</p>
+                  </div>
+                  <div>
+                    <span>03</span>
+                    <strong>Make it stick</strong>
+                    <p>Turn your own vocabulary into flashcards.</p>
+                  </div>
+                </div>
+                <span className="mobile-workspace-mode">
+                  {cloud ? "Cloud workspace" : "Local demo"}
                 </span>
-                <p>Built around the language you actually hear.</p>
-              </div>
-              <div className="footer-guide">
-                <div>
-                  <span>01</span>
-                  <strong>Listen in context</strong>
-                  <p>Follow a transcript at your own pace.</p>
-                </div>
-                <div>
-                  <span>02</span>
-                  <strong>Keep what matters</strong>
-                  <p>Select a phrase and save its meaning.</p>
-                </div>
-                <div>
-                  <span>03</span>
-                  <strong>Make it stick</strong>
-                  <p>Turn your own vocabulary into flashcards.</p>
-                </div>
-              </div>
-              <span className="mobile-workspace-mode">
-                {cloud ? "Cloud workspace" : "Local demo"}
-              </span>
-            </footer>
+              </footer>
+            )}
           </div>
         )}
       </main>
-      <GoalOnboarding settings={preferences} />
+      {!previewSocial && <GoalOnboarding settings={preferences} />}
       <Dialog
         open={!!editing}
         onOpenChange={(open) => {
@@ -2581,7 +2626,10 @@ export function Studio({
             Word bank
             <select
               value={reviewBank}
-              onChange={(e) => setReviewBank(e.target.value)}
+              onChange={(e) => {
+                setReviewBank(e.target.value);
+                setCount(null);
+              }}
             >
               <option value="all">All word banks</option>
               {library.banks.map((b) => (
@@ -2596,13 +2644,38 @@ export function Studio({
             <input
               type="number"
               min={1}
-              max={100}
+              max={availableCards}
+              step={1}
+              disabled={!availableCards}
               value={count}
               onChange={(e) =>
-                setCount(Math.min(100, Math.max(1, Number(e.target.value))))
+                setCount(
+                  Math.min(
+                    availableCards,
+                    Math.max(1, Math.floor(Number(e.target.value))),
+                  ),
+                )
               }
             />
           </label>
+          <div className="button-row" aria-label="Card count presets">
+            {[5, 10, 50, 100, "All"].map((preset) => (
+              <Button
+                key={preset}
+                variant="outline"
+                disabled={!availableCards}
+                onClick={() =>
+                  setCount(
+                    preset === "All"
+                      ? null
+                      : Math.min(Number(preset), availableCards),
+                  )
+                }
+              >
+                {preset}
+              </Button>
+            ))}
+          </div>
           <fieldset>
             <legend>Show on the front</legend>
             <label className="checkbox-label">

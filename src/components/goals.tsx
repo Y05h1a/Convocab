@@ -114,10 +114,13 @@ export function GoalCard({
 function GoalForm({
   settings,
   onSaved,
+  introduction = false,
 }: {
   settings: PreferenceController;
   onSaved?: (goal: Goal) => void;
+  introduction?: boolean;
 }) {
+  const [name, setName] = useState(settings.preferences.name || "");
   const [target, setTarget] = useState(
     String(settings.preferences.goal?.target ?? 5),
   );
@@ -136,7 +139,10 @@ function GoalForm({
       return;
     }
     try {
-      await settings.save({ goal: candidate.data });
+      await settings.save({
+        goal: candidate.data,
+        ...(introduction ? { name: name.trim() } : {}),
+      });
       setSaved(true);
       onSaved?.(candidate.data);
     } catch (error) {
@@ -149,6 +155,19 @@ function GoalForm({
   }
   return (
     <form className="form-stack goal-form" onSubmit={submit}>
+      {introduction && (
+        <label>
+          Your name
+          <input
+            required
+            maxLength={40}
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Name shown to friends"
+          />
+        </label>
+      )}
       <div className="goal-inputs">
         <label>
           Words & phrases to save
@@ -244,7 +263,11 @@ export function GoalsView({
       <div className="goals-grid">
         <section className="goal-settings-card">
           <h2>My saving goal</h2>
-          <GoalForm key={String(settings.ready)} settings={settings} />
+          <GoalForm
+            key={String(settings.ready)}
+            settings={settings}
+            introduction={settings.cloud}
+          />
         </section>
         <section className="goal-settings-card">
           <h2>Your collection this period</h2>
@@ -313,8 +336,9 @@ export function GoalOnboarding({
     if (
       settings.cloud &&
       settings.ready &&
-      !settings.preferences.goal &&
-      !settings.preferences.goalPromptDismissed &&
+      (!settings.preferences.name ||
+        (!settings.preferences.goal &&
+          !settings.preferences.goalPromptDismissed)) &&
       !prompted.current
     ) {
       prompted.current = true;
@@ -323,6 +347,7 @@ export function GoalOnboarding({
   }, [
     settings.cloud,
     settings.ready,
+    settings.preferences.name,
     settings.preferences.goal,
     settings.preferences.goalPromptDismissed,
   ]);
@@ -342,13 +367,11 @@ export function GoalOnboarding({
       onOpenChange={(next) => {
         if (!next) void close();
       }}
-      title={
-        completed ? "A good place to begin." : "What pace feels right for you?"
-      }
+      title={completed ? "A good place to begin." : "Let’s get to know you."}
       description={
         completed
           ? encouragement(completed)
-          : "Choose how many words and phrases you’d like to collect for practice. You can change this in My goals anytime."
+          : "Choose the name your friends will see and how many words and phrases you’d like to collect for practice. You can change this in My goals anytime."
       }
     >
       {completed ? (
@@ -361,13 +384,13 @@ export function GoalOnboarding({
         </div>
       ) : (
         <>
-          <GoalForm settings={settings} onSaved={setCompleted} />
+          <GoalForm introduction settings={settings} onSaved={setCompleted} />
           <button
             className="goal-link"
             disabled={settings.saving}
             onClick={() => void close()}
           >
-            Set a goal later
+            Set up later
           </button>
         </>
       )}
