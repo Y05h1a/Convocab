@@ -60,7 +60,7 @@ test("guest Social navigation prompts sign-in without sample chats", async ({
   await page.goto("/learn");
   if (await page.getByRole("dialog").count())
     await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Social", exact: true }).click();
+  await page.getByRole("button", { name: "Social (Beta)", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(page.getByText("Mei Chen", { exact: true })).toHaveCount(0);
 });

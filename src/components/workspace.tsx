@@ -1097,7 +1097,7 @@ export function Studio({
                 }}
               >
                 <item.icon size={19} />
-                {item.label}
+                {item.id === "social" ? "Social (Beta)" : item.label}
                 {item.id === "bank" && (
                   <span className="count-badge">{library.words.length}</span>
                 )}
