@@ -127,6 +127,46 @@ describe("API ownership and retry contracts", () => {
       { upsert: true },
     );
   });
+  it("loads up to 10,000 saved words for the signed-in account", async () => {
+    const saved = Array.from({ length: 10001 }, (_, index) => ({
+      id: `word-${index}`,
+      userId: "user-a",
+      text: `Word ${index}`,
+    }));
+    const wordList = {
+      find: vi.fn().mockImplementation(({ userId }: { userId: string }) => ({
+        sort: () => ({
+          limit: (count: number) => ({
+            toArray: async () =>
+              saved.filter((word) => word.userId === userId).slice(0, count),
+          }),
+        }),
+      })),
+    };
+    const empty = {
+      find: () => ({
+        sort: () => ({ limit: () => ({ toArray: async () => [] }) }),
+      }),
+    };
+    mocks.collections.mockResolvedValue({
+      banks: {
+        updateOne: async () => ({}),
+        find: () => ({ toArray: async () => [] }),
+      },
+      words: wordList,
+      lessons: empty,
+      reviews: empty,
+    });
+    const response = await GET(
+      new Request("https://convocab.test/api/library"),
+      context("library"),
+    );
+    expect(response.status).toBe(200);
+    const library = await response.json();
+    expect(library.words).toHaveLength(10000);
+    expect(library.words.at(-1).id).toBe("word-9999");
+    expect(wordList.find).toHaveBeenCalledWith({ userId: "user-a" });
+  });
   it("imports YouTube captions for the signed-in owner without audio services", async () => {
     delete process.env.ASSEMBLYAI_API_KEY;
     delete process.env.BLOB_READ_WRITE_TOKEN;

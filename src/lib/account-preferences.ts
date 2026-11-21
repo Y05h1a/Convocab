@@ -73,7 +73,7 @@ export async function readProgress(
 ): Promise<Progress> {
   const { timeZone } = await readPreferences(userId);
   const starts = periodStarts(now, timeZone);
-  // One indexed scan; never derive totals from the library's 1,000-row display limit.
+  // One indexed scan; never derive totals from the library's display limit.
   const rows = await (
     await database()
   )

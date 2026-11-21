@@ -83,7 +83,7 @@ async function dispatch(request: Request, ctx: Context) {
     );
     const [banks, words, lessons, reviews] = await Promise.all([
       db.banks.find({ userId }).toArray(),
-      db.words.find({ userId }).sort({ createdAt: -1 }).limit(1000).toArray(),
+      db.words.find({ userId }).sort({ createdAt: -1 }).limit(10000).toArray(),
       db.lessons
         .find({ userId }, { projection: { segments: 0 } })
         .sort({ createdAt: -1 })
