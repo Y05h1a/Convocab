@@ -144,7 +144,7 @@ test("word bank mode builds distinct messages, translates messages, and handles 
   );
   await expect(page.locator(".social-contact")).toHaveCount(2);
   await page.getByRole("button", { name: "New chat", exact: true }).click();
-  await page.getByRole("textbox", { name: "Username or email" }).fill("@mei");
+  await page.getByRole("combobox", { name: "Username or email" }).fill("@mei");
   await page.getByRole("button", { name: "Send request", exact: true }).click();
   await expect(page.locator(".social-chat-header")).toContainText("Mei Chen");
   await expect(page.locator(".social-contact")).toHaveCount(2);
@@ -164,7 +164,7 @@ test("new requests remain pending, and declined requests do not open chats", asy
     .locator(".social-chat-header")
     .getByRole("button", { name: "Add friend" })
     .click();
-  await page.getByRole("textbox", { name: "Username or email" }).fill("@mei");
+  await page.getByRole("combobox", { name: "Username or email" }).fill("@mei");
   await page.getByRole("button", { name: "Send request", exact: true }).click();
   await expect(
     page.getByRole("complementary", { name: "Friends" }),

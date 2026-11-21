@@ -22,6 +22,7 @@ import {
 import type { Library } from "@/lib/types";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
+import { SocialUserSearch } from "./social-user-search";
 
 const samplePeers = [
   { id: "mei", name: "Mei Chen", username: "mei" },
@@ -811,18 +812,12 @@ export function Social({
             void requestConnection();
           }}
         >
-          <label>
-            Username or email
-            <input
-              required
-              maxLength={254}
-              autoComplete="off"
-              disabled={busy}
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="@username or name@example.com"
-            />
-          </label>
+          <SocialUserSearch
+            value={identifier}
+            onChange={setIdentifier}
+            disabled={busy}
+            preview={preview}
+          />
           {preview && (
             <p className="muted">
               Local preview: @mei or @alex. No real users are contacted.
