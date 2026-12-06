@@ -43,3 +43,4 @@ export const GET = (request: Request) =>
       }));
     return Response.json(users, { headers });
   });
+

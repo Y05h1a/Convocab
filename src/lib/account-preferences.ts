@@ -136,3 +136,4 @@ export async function readProgress(
     .toArray();
   return rows[0] ?? { day: 0, week: 0, month: 0 };
 }
+

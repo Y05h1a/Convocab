@@ -377,3 +377,4 @@ it("returns saved account names alongside usernames and omits legacy shared-word
   expect(state.me.username).toBe("a");
   expect(state.messages).toEqual([]);
 });
+

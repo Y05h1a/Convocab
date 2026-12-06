@@ -5,3 +5,4 @@ export default function SocialPreviewPage() {
   if (process.env.NODE_ENV !== "development") notFound();
   return <SocialPreview />;
 }
+

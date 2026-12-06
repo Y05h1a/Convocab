@@ -216,3 +216,4 @@ test("panels fill the workspace and the word bank resizes upwards", async ({
   ).toBeInViewport();
   await page.screenshot({ path: "tmp/social-updated.png", fullPage: true });
 });
+

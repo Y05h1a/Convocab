@@ -179,3 +179,4 @@ it("does not call Gemini when its configuration is missing", async () => {
   });
   expect(fetchMock).not.toHaveBeenCalled();
 });
+

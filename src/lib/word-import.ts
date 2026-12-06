@@ -65,3 +65,4 @@ export function parseWordExport(raw: string): ImportedWord[] {
     }
   });
 }
+

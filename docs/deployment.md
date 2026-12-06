@@ -298,3 +298,4 @@ git -C tmp/release-mobile show -s --format=fuller HEAD
 ```
 
 The helper explicitly configures the release identity, preserves the origin remote, and rejects conflicting author/committer environment overrides. Run verification again before committing and pushing, and inspect the newly created commit's author and committer. Existing historical commits are unchanged by checkout configuration. Never change the machine-wide identity just to deploy this project.
+

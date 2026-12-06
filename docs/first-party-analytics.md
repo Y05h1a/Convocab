@@ -132,3 +132,4 @@ Tests cover owner/non-owner/signed-out access, missing configuration, disabled a
 ## Verification
 
 Unit tests cover consent boundaries, malformed/private payload rejection, report authentication, identity deduplication, no-interaction classification, expiry, duplicate writes, concurrent local writes, withdrawals across tabs and admin test exclusion. A real local Edge test covers a passive unlinked guest, a consented page-only guest, returning identity, workspace interactions, withdrawal and desktop/mobile dashboard rendering. Production build and type checking are also checked. MongoDB deployment behavior is tested through code/unit boundaries, not a live hosted database.
+

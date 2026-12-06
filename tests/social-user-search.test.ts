@@ -86,3 +86,4 @@ it("requires sign-in before searching", async () => {
   expect((await search("mei")).status).toBe(401);
   expect(mocks.users).not.toHaveBeenCalled();
 });
+

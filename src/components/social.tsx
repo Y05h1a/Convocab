@@ -812,12 +812,7 @@ export function Social({
             void requestConnection();
           }}
         >
-          <SocialUserSearch
-            value={identifier}
-            onChange={setIdentifier}
-            disabled={busy}
-            preview={preview}
-          />
+          <SocialUserSearch value={identifier} onChange={setIdentifier} disabled={busy} preview={preview} />
           {preview && (
             <p className="muted">
               Local preview: @mei or @alex. No real users are contacted.
@@ -832,3 +827,4 @@ export function Social({
     </section>
   );
 }
+

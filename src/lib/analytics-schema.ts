@@ -244,3 +244,4 @@ export function summarizeAnalytics(events: StoredAnalyticsEvent[]) {
       })),
   };
 }
+

@@ -120,3 +120,4 @@ export function allowanceMessage(
     "Your daily " + name + " allowance is used up. Resets at midnight Pacific."
   );
 }
+

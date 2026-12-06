@@ -57,3 +57,4 @@ test("chat suggestions update, select by click, and keep full email lookup avail
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".social-chat-header")).toContainText("Mei Chen");
 });
+

@@ -67,3 +67,4 @@ export function VocabularyUsageTags({ value }: { value: VocabularyUsage }) {
     </span>
   );
 }
+

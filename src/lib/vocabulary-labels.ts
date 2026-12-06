@@ -40,3 +40,4 @@ export function usageText(word: VocabularyUsage) {
     .map((key) => usageNames[key])
     .join(" · ");
 }
+

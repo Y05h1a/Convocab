@@ -164,3 +164,4 @@ First-party analytics is available locally at `/analytics`, with consent-first b
 YouTube imports now share successful public captions for 24 hours and coalesce simultaneous extraction requests. See [shared-caption-cache.md](shared-caption-cache.md) for local verification, cache boundaries, and the free-extractor benchmark.
 
 See [pilot-budget.md](pilot-budget.md) for local preview instructions, current personal/shared limits, the 400-user budget model, survey questions, and heatmap setup recommendations.
+

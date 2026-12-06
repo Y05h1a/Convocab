@@ -86,3 +86,4 @@ window.clarity('consentv2', {
 6. Compare the same production build with the integration on/off, using mobile CPU/network throttling and multiple runs. Check LCP, INP, long tasks, script/telemetry bytes, and the time from selecting a phrase to its meaning appearing. Re-run under normal scrolling and long transcript playback, not only on an idle landing page. Keep a kill switch and start with a small pilot if overhead is noticeable. Browser consent/identification affects how confidently analytics can count distinct visitors.
 
 The lowest-impact initial scope is landing-page heatmaps, followed by masked Learn-page recording after the baseline is acceptable. That limits insight into learning interactions initially but lets performance be assessed before expanding coverage.
+

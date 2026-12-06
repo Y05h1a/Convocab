@@ -99,3 +99,4 @@ export function publicLesson(doc: LessonDoc): Lesson {
     captionLanguage: doc.captionLanguage,
   };
 }
+

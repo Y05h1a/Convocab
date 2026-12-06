@@ -92,3 +92,4 @@ test("demo notices, allowances and feedback work on desktop and mobile", async (
   }
   expect(errors).toEqual([]);
 });
+

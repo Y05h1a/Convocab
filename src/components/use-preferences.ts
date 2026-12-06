@@ -265,3 +265,4 @@ export function useGoalProgress(settings: PreferenceController, words: Word[]) {
   }, [cloud, ready, words, timeZone, refresh]);
   return { progress, error, retry: () => setRefresh((value) => value + 1) };
 }
+

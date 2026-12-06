@@ -341,3 +341,4 @@ test.describe("following playback", () => {
     await page.screenshot({ path: "tmp/mobile-follow-audio.png" });
   });
 });
+

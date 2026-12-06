@@ -47,3 +47,4 @@ it("keeps production restricted to APP_URL", () => {
     ),
   ).toThrow();
 });
+

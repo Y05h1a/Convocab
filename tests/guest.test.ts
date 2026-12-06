@@ -323,3 +323,4 @@ describe("guest cleanup", () => {
     expect(lessons.deleteOne).not.toHaveBeenCalled();
   });
 });
+

@@ -25,3 +25,4 @@ describe("seek clock synchronization", () => {
     expect(clock.accept(NaN)).toBe(false);
   });
 });
+

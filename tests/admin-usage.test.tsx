@@ -87,3 +87,4 @@ it("renders overall counters for the owner instead of personal allowance tables"
   expect(html).toContain("0/12000");
   expect(html).not.toContain("Daily demo allowances");
 });
+

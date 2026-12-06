@@ -69,3 +69,4 @@ test("lesson reader omits descriptions and shows a compact check count", async (
   await reader.getByRole("button", { name: /Translate into Mandarin/ }).click();
   await expect(reader).toContainText("Checks left: —");
 });
+
